@@ -1,0 +1,18 @@
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-logo {
+  width: 110px;
+  height: auto;
+  display: block;
+}
+
+.brand-subtitle {
+  font-size: 10px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: #04060d;
+}
