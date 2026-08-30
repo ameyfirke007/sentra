@@ -59,6 +59,19 @@ function Sidebar({ role = "student" }) {
             </Link>
 
             <Link 
+              to="/track" 
+              className={`nav-item ${isActive("/track") ? "active" : ""}`}
+            >
+              <span className="nav-icon">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <circle cx="11" cy="11" r="8" stroke="currentColor" strokeWidth="2" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" stroke="currentColor" strokeWidth="2" />
+                </svg>
+              </span>
+              <span>Track Status</span>
+            </Link>
+
+            <Link 
               to="/awareness" 
               className={`nav-item ${isActive("/awareness") ? "active" : ""}`}
             >

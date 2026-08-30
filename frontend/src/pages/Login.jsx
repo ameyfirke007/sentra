@@ -30,21 +30,26 @@ function Login() {
     }
   }, [registered, registeredEmail]);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setError("");
     setSuccessMessage("");
 
     if (!identifier.trim() || !password) {
-      setError("Please enter your email and password.");
+      setError("Please enter your Gmail address and password.");
+      return;
+    }
+
+    const gmailRegex = /^[a-zA-Z0-9._%+-]+@gmail\.com$/;
+    if (!gmailRegex.test(identifier.trim())) {
+      setError("Invalid Email");
       return;
     }
 
     setLoading(true);
     
-    // Simulate a brief async round-trip
-    setTimeout(() => {
-      const result = login(identifier.trim(), password);
+    try {
+      const result = await login(identifier.trim(), password);
       setLoading(false);
 
       if (!result.ok) {
@@ -61,7 +66,10 @@ function Login() {
       } else {
         navigate("/student-dashboard", { replace: true });
       }
-    }, 600);
+    } catch (err) {
+      setLoading(false);
+      setError("An unexpected error occurred. Please try again.");
+    }
   }
 
   return (
@@ -102,21 +110,21 @@ function Login() {
         )}
 
         <div className="form-group">
-          <label htmlFor="identifier">Email / Username</label>
+          <label htmlFor="identifier">Gmail Address</label>
           <div className="input-wrapper">
             <span className="input-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                <polyline points="22,6 12,13 2,6" />
               </svg>
             </span>
             <input
               id="identifier"
-              type="text"
-              placeholder="Enter your email or username"
+              type="email"
+              placeholder="Enter your @gmail.com address"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              autoComplete="username"
+              autoComplete="email"
               disabled={loading}
             />
           </div>

@@ -1,120 +1,142 @@
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useState, useEffect } from "react";
+import API from "../services/api";
 
 const AuthContext = createContext(null);
 
-// ──────────────────────────────────────────────────────────
-// Default initial users
-// ──────────────────────────────────────────────────────────
-const DEFAULT_USERS = [
-  {
-    username: "student@sentra.edu",
-    email: "student@sentra.edu",
-    password: "student123",
-    role: "student",
-    name: "Pranjal Patil",
-    initials: "PP",
-  },
-  {
-    username: "admin@sentra.edu",
-    email: "admin@sentra.edu",
-    password: "admin123",
-    role: "admin",
-    name: "Admin User",
-    initials: "AU",
-  },
-];
-
 export function AuthProvider({ children }) {
-  // Load users from localStorage, defaulting to DEFAULT_USERS
-  const [users, setUsers] = useState(() => {
-    try {
-      const savedUsers = localStorage.getItem("sentra_users");
-      return savedUsers ? JSON.parse(savedUsers) : DEFAULT_USERS;
-    } catch {
-      return DEFAULT_USERS;
-    }
-  });
-
   const [user, setUser] = useState(() => {
-    // Persist session across page refreshes
     try {
-      const saved = sessionStorage.getItem("sentra_user");
-      return saved ? JSON.parse(saved) : null;
+      const savedUser = localStorage.getItem("sentra_user");
+      return savedUser ? JSON.parse(savedUser) : null;
     } catch {
       return null;
     }
   });
 
-  /**
-   * Attempt login. Returns { ok: true, role } on success or { ok: false, error } on failure.
-   */
-  function login(identifier, password) {
-    const found = users.find(
-      (u) =>
-        (u.username.toLowerCase() === identifier.toLowerCase() ||
-         (u.email && u.email.toLowerCase() === identifier.toLowerCase())) &&
-        u.password === password
-    );
+  const [loading, setLoading] = useState(true);
 
-    if (!found) {
-      return { ok: false, error: "Invalid email/username or password. Please try again." };
+  // Check and verify active session on initial load
+  useEffect(() => {
+    async function verifySession() {
+      const token = localStorage.getItem("sentra_token");
+      if (!token) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const res = await API.get("/auth/me");
+        if (res.data && res.data.user) {
+          const verifiedUser = {
+            id: res.data.user.userId,
+            role: res.data.user.role,
+            name: user?.name || (res.data.user.role === "admin" ? "Admin User" : "Student User"),
+            initials: user?.initials || (res.data.user.role === "admin" ? "AU" : "SU"),
+          };
+          setUser(verifiedUser);
+          localStorage.setItem("sentra_user", JSON.stringify(verifiedUser));
+        }
+      } catch (err) {
+        console.warn("Session verification failed or expired:", err.message);
+        // If token is invalid, clear stale credentials
+        localStorage.removeItem("sentra_token");
+        localStorage.removeItem("sentra_user");
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
     }
 
-    const sessionUser = {
-      name: found.name,
-      initials: found.initials || found.name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2),
-      role: found.role,
-      username: found.username,
-    };
+    verifySession();
+  }, []);
 
-    setUser(sessionUser);
-    sessionStorage.setItem("sentra_user", JSON.stringify(sessionUser));
-    return { ok: true, role: found.role };
+  /**
+   * Attempt login against the backend Express API.
+   * Returns { ok: true, role } on success or { ok: false, error } on failure.
+   */
+  async function login(identifier, password) {
+    try {
+      const res = await API.post("/auth/login", {
+        identifier: identifier.trim(),
+        password,
+      });
+
+      const { token, user: userData } = res.data;
+
+      const initials = userData.name
+        ? userData.name
+            .split(" ")
+            .map((n) => n[0])
+            .join("")
+            .toUpperCase()
+            .slice(0, 2)
+        : userData.role.slice(0, 2).toUpperCase();
+
+      const sessionUser = {
+        id: userData.id,
+        name: userData.name,
+        username: userData.username,
+        email: userData.email,
+        role: userData.role,
+        initials,
+      };
+
+      if (token) {
+        localStorage.setItem("sentra_token", token);
+      }
+      localStorage.setItem("sentra_user", JSON.stringify(sessionUser));
+      setUser(sessionUser);
+
+      return { ok: true, role: userData.role };
+    } catch (error) {
+      console.error("Login API error:", error);
+      const message =
+        error.response?.data?.message ||
+        "Unable to connect to server. Please check your connection.";
+      return { ok: false, error: message };
+    }
   }
 
   /**
-   * Register a new user dynamically.
+   * Register a new user dynamically against the backend Express API.
    */
-  function register(newUserData) {
-    const exists = users.some(
-      (u) =>
-        u.username.toLowerCase() === newUserData.username.toLowerCase() ||
-        (u.email && newUserData.email && u.email.toLowerCase() === newUserData.email.toLowerCase())
-    );
+  async function register(newUserData) {
+    try {
+      const res = await API.post("/auth/register", {
+        name: newUserData.name.trim(),
+        username: newUserData.username.trim(),
+        email: newUserData.email.toLowerCase().trim(),
+        password: newUserData.password,
+        role: newUserData.role,
+      });
 
-    if (exists) {
-      return { ok: false, error: "Username or email is already registered." };
+      return { ok: true, message: res.data.message };
+    } catch (error) {
+      console.error("Registration API error:", error);
+      const message =
+        error.response?.data?.message ||
+        "Registration failed. Please try again.";
+      return { ok: false, error: message };
     }
-
-    const initials = newUserData.name
-      .split(" ")
-      .map((part) => part[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2);
-
-    const newUser = {
-      username: newUserData.username,
-      email: newUserData.email,
-      password: newUserData.password,
-      role: newUserData.role,
-      name: newUserData.name,
-      initials: initials,
-    };
-
-    const updatedUsers = [...users, newUser];
-    setUsers(updatedUsers);
-    localStorage.setItem("sentra_users", JSON.stringify(updatedUsers));
-    return { ok: true };
   }
 
-  function logout() {
-    setUser(null);
-    sessionStorage.removeItem("sentra_user");
+  /**
+   * Log out user and clear stored tokens.
+   */
+  async function logout() {
+    try {
+      await API.post("/auth/logout");
+    } catch (err) {
+      console.warn("Logout request error (ignoring):", err.message);
+    } finally {
+      setUser(null);
+      localStorage.removeItem("sentra_token");
+      localStorage.removeItem("sentra_user");
+    }
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

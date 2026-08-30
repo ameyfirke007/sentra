@@ -19,9 +19,9 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
       unique: true,
-      lowercase: true,
       trim: true,
-      match: /^[a-zA-Z0-9._%+-]+@gmail\.com$/,
+      lowercase: true,
+      match: [/^[a-zA-Z0-9._%+-]+@gmail\.com$/, "Invalid Email"],
     },
 
     password: {
@@ -33,7 +33,8 @@ const userSchema = new mongoose.Schema(
     role: {
       type: String,
       required: true,
-      enum: ["student", "staff"],
+      enum: ["student", "staff", "admin"],
+      default: "student",
     },
   },
   {

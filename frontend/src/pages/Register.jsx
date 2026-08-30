@@ -22,12 +22,17 @@ function Register() {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setError("");
 
     if (!form.name || !form.username || !form.email || !form.password || !form.confirmPassword) {
       setError("All fields are required.");
+      return;
+    }
+    const gmailRegex = /^[a-zA-Z0-9._%+-]+@gmail\.com$/;
+    if (!gmailRegex.test(form.email.trim())) {
+      setError("Invalid Email");
       return;
     }
     if (form.password !== form.confirmPassword) {
@@ -41,9 +46,8 @@ function Register() {
 
     setLoading(true);
     
-    // Delay slightly to feel professional, then attempt registration
-    setTimeout(() => {
-      const result = register({
+    try {
+      const result = await register({
         name: form.name,
         username: form.username,
         email: form.email,
@@ -60,7 +64,10 @@ function Register() {
 
       // Registration successful! Redirect to login page
       navigate("/login", { state: { registered: true, registeredEmail: form.email } });
-    }, 600);
+    } catch (err) {
+      setLoading(false);
+      setError("Registration failed unexpectedly. Please try again.");
+    }
   }
 
   return (
@@ -108,7 +115,7 @@ function Register() {
         </div>
 
         <div className="form-group">
-          <label htmlFor="email">Email</label>
+          <label htmlFor="email">Gmail Address</label>
           <div className="input-wrapper">
             <span className="input-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -118,7 +125,7 @@ function Register() {
             </span>
             <input
               id="email" name="email" type="email"
-              placeholder="Enter your email"
+              placeholder="Enter your @gmail.com address"
               value={form.email} onChange={handleChange} disabled={loading}
             />
           </div>

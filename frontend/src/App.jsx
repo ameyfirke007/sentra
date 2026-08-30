@@ -9,6 +9,7 @@ import Login          from "./pages/Login";
 import Register       from "./pages/Register";
 import AwarenessHub   from "./pages/AwarenessHub";
 import ReportIncident from "./pages/ReportIncident";
+import TrackIncident  from "./pages/TrackIncident";
 import StudentDashboard from "./pages/StudentDashboard";
 import AdminDashboard   from "./pages/AdminDashboard";
 
@@ -23,6 +24,7 @@ function App() {
           <Route path="/login"     element={<Login />} />
           <Route path="/register"  element={<Register />} />
           <Route path="/awareness" element={<AwarenessHub />} />
+          <Route path="/track"     element={<TrackIncident />} />
 
           {/* Placeholder public pages (Header links) */}
           <Route path="/about"   element={<Home />} />
@@ -38,11 +40,19 @@ function App() {
             }
           />
 
-          {/* ── Protected — students only ──────────────────── */}
+          {/* ── Protected — students & staff ───────────────── */}
           <Route
             path="/student-dashboard"
             element={
-              <ProtectedRoute allowedRoles={["student"]}>
+              <ProtectedRoute allowedRoles={["student", "staff"]}>
+                <StudentDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/staff-dashboard"
+            element={
+              <ProtectedRoute allowedRoles={["student", "staff"]}>
                 <StudentDashboard />
               </ProtectedRoute>
             }

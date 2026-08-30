@@ -40,12 +40,13 @@ function Header() {
         </svg>
       </button>
 
-      {/* Public nav — only the 4 links asked for */}
+      {/* Public nav */}
       <nav className={`home-nav ${mobileMenuOpen ? "open" : ""}`}>
-        <Link to="/"         className={isActive("/")          ? "active" : ""}>Home</Link>
-        <Link to="/about"    className={isActive("/about")     ? "active" : ""}>About</Link>
+        <Link to="/"          className={isActive("/")          ? "active" : ""}>Home</Link>
+        <Link to="/track"      className={isActive("/track")      ? "active" : ""}>Track Status</Link>
         <Link to="/awareness" className={isActive("/awareness") ? "active" : ""}>Awareness Hub</Link>
-        <Link to="/contact"  className={isActive("/contact")   ? "active" : ""}>Contact</Link>
+        <Link to="/about"     className={isActive("/about")     ? "active" : ""}>About</Link>
+        <Link to="/contact"   className={isActive("/contact")   ? "active" : ""}>Contact</Link>
       </nav>
 
       {/* Auth actions */}

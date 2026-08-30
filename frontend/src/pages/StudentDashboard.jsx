@@ -1,28 +1,62 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import Sidebar from "../components/sidebar";
 import DashboardNavbar from "../components/DashboardNavbar";
+import API from "../services/api";
 import "../App.css";
 import "./Dashboard.css";
 
 function StudentDashboard() {
-  const reports = [
-    { id: "SNT-10245", category: "Bullying", status: "Pending", date: "Aug 8, 2026", color: "pending" },
-    { id: "SNT-10246", category: "Harassment", status: "In Review", date: "Aug 7, 2026", color: "review" },
-    { id: "SNT-10247", category: "Safety", status: "Resolved", date: "Aug 5, 2026", color: "resolved" },
-  ];
+  const [reports, setReports] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const fetchMyReports = async () => {
+    try {
+      setLoading(true);
+      const res = await API.get("/incidents/my");
+      setReports(res.data.incidents || []);
+      setError("");
+    } catch (err) {
+      console.error("Error loading student dashboard incidents:", err);
+      setError("Unable to load incident reports from server.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchMyReports();
+  }, []);
+
+  // Compute live dynamic stats
+  const totalCount = reports.length;
+  const pendingCount = reports.filter((r) => r.status === "Pending").length;
+  const inReviewCount = reports.filter((r) => r.status === "In Review").length;
+  const resolvedCount = reports.filter((r) => r.status === "Resolved").length;
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case "Pending":
+        return "pending";
+      case "In Review":
+        return "review";
+      case "Resolved":
+        return "resolved";
+      default:
+        return "pending";
+    }
+  };
 
   return (
     <div className="app-layout">
       <Sidebar role="student" />
 
       <div className="main-area">
-        {/* Navbar */}
         <DashboardNavbar title="Student Dashboard" subtitle="Welcome to Sentra — Your Safety Matters" />
 
-
-        {/* Content */}
         <main className="page-content">
-          {/* Stat Cards Row matching reference image */}
+          {/* Stat Cards Row */}
           <div className="stat-cards-grid">
             <div className="stat-card">
               <div className="stat-icon-wrapper purple">
@@ -36,7 +70,7 @@ function StudentDashboard() {
               </div>
               <div className="stat-info">
                 <span className="stat-label">Reports Submitted</span>
-                <h3 className="stat-value">3</h3>
+                <h3 className="stat-value">{totalCount}</h3>
               </div>
             </div>
 
@@ -49,7 +83,7 @@ function StudentDashboard() {
               </div>
               <div className="stat-info">
                 <span className="stat-label">Pending</span>
-                <h3 className="stat-value">1</h3>
+                <h3 className="stat-value">{pendingCount}</h3>
               </div>
             </div>
 
@@ -62,7 +96,7 @@ function StudentDashboard() {
               </div>
               <div className="stat-info">
                 <span className="stat-label">In Review</span>
-                <h3 className="stat-value">1</h3>
+                <h3 className="stat-value">{inReviewCount}</h3>
               </div>
             </div>
 
@@ -75,44 +109,96 @@ function StudentDashboard() {
               </div>
               <div className="stat-info">
                 <span className="stat-label">Resolved</span>
-                <h3 className="stat-value">1</h3>
+                <h3 className="stat-value">{resolvedCount}</h3>
               </div>
             </div>
           </div>
 
           {/* Recent Reports Table */}
           <div className="dashboard-card shadow-sm">
-            <div className="card-header">
-              <h3>Recent Reports</h3>
-              <a href="#view-all" className="link-action">View All</a>
+            <div className="card-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h3>My Incident Reports</h3>
+              <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+                <button
+                  onClick={fetchMyReports}
+                  className="link-action"
+                  style={{ background: "none", border: "none", cursor: "pointer", color: "#4f46e5" }}
+                >
+                  🔄 Refresh
+                </button>
+                <Link to="/report-incident" className="link-action" style={{ fontWeight: 600 }}>
+                  + New Report
+                </Link>
+              </div>
             </div>
 
-            <div className="table-responsive">
-              <table className="sentra-table">
-                <thead>
-                  <tr>
-                    <th>Reference ID</th>
-                    <th>Category</th>
-                    <th>Status</th>
-                    <th>Submitted On</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {reports.map((report) => (
-                    <tr key={report.id}>
-                      <td className="fw-semibold">{report.id}</td>
-                      <td>{report.category}</td>
-                      <td>
-                        <span className={`status-badge ${report.color}`}>
-                          {report.status}
-                        </span>
-                      </td>
-                      <td className="text-muted">{report.date}</td>
+            {error && (
+              <div className="auth-error-banner" style={{ margin: "1rem" }}>
+                {error}
+              </div>
+            )}
+
+            {loading ? (
+              <div style={{ padding: "3rem", textAlign: "center", color: "#64748b" }}>
+                Loading your reports...
+              </div>
+            ) : reports.length === 0 ? (
+              <div style={{ padding: "3rem", textAlign: "center", color: "#64748b" }}>
+                <p style={{ fontSize: "1.1rem", marginBottom: "1rem" }}>You haven't submitted any incident reports yet.</p>
+                <Link
+                  to="/report-incident"
+                  className="submit-btn"
+                  style={{ display: "inline-block", padding: "0.6rem 1.5rem", textDecoration: "none" }}
+                >
+                  Submit an Incident
+                </Link>
+              </div>
+            ) : (
+              <div className="table-responsive">
+                <table className="sentra-table">
+                  <thead>
+                    <tr>
+                      <th>Reference ID</th>
+                      <th>Title</th>
+                      <th>Category</th>
+                      <th>Status</th>
+                      <th>Submitted On</th>
+                      <th>Anonymity</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {reports.map((report) => (
+                      <tr key={report._id || report.referenceId}>
+                        <td className="fw-semibold" style={{ color: "#4f46e5" }}>
+                          {report.referenceId}
+                        </td>
+                        <td>{report.title}</td>
+                        <td>{report.category}</td>
+                        <td>
+                          <span className={`status-badge ${getStatusColor(report.status)}`}>
+                            {report.status}
+                          </span>
+                        </td>
+                        <td className="text-muted">
+                          {new Date(report.createdAt).toLocaleDateString(undefined, {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          })}
+                        </td>
+                        <td>
+                          {report.isAnonymous ? (
+                            <span style={{ fontSize: "0.85rem", color: "#64748b" }}>🔒 Anonymous</span>
+                          ) : (
+                            <span style={{ fontSize: "0.85rem", color: "#10b981" }}>Public</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </main>
       </div>
