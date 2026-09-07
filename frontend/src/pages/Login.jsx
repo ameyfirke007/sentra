@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import AuthLayout from "../components/AuthLayout";
@@ -8,27 +8,19 @@ function Login() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [identifier, setIdentifier] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [successMessage, setSuccessMessage] = useState("");
-
   const from = location.state?.from;
   const reason = location.state?.reason;
   const registered = location.state?.registered;
   const registeredEmail = location.state?.registeredEmail;
 
-  // Prefill the email and show success notice if coming from registration
-  useEffect(() => {
-    if (registered) {
-      setSuccessMessage("Account created successfully! Please log in with your credentials.");
-      if (registeredEmail) {
-        setIdentifier(registeredEmail);
-      }
-    }
-  }, [registered, registeredEmail]);
+  const [identifier, setIdentifier] = useState(registeredEmail || "");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [successMessage, setSuccessMessage] = useState(
+    registered ? "Account created successfully! Please log in with your credentials." : ""
+  );
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -68,6 +60,7 @@ function Login() {
       }
     } catch (err) {
       setLoading(false);
+      console.error("Unexpected login error:", err);
       setError("An unexpected error occurred. Please try again.");
     }
   }

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AuthLayout from "../components/AuthLayout";
 import { useAuth } from "../context/AuthContext";
@@ -66,6 +66,7 @@ function Register() {
       navigate("/login", { state: { registered: true, registeredEmail: form.email } });
     } catch (err) {
       setLoading(false);
+      console.error("Unexpected registration error:", err);
       setError("Registration failed unexpectedly. Please try again.");
     }
   }

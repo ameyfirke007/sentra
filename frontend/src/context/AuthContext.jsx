@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
 import API from "../services/api";
 
 const AuthContext = createContext(null);
@@ -27,11 +27,12 @@ export function AuthProvider({ children }) {
       try {
         const res = await API.get("/auth/me");
         if (res.data && res.data.user) {
+          const saved = JSON.parse(localStorage.getItem("sentra_user") || "{}");
           const verifiedUser = {
             id: res.data.user.userId,
             role: res.data.user.role,
-            name: user?.name || (res.data.user.role === "admin" ? "Admin User" : "Student User"),
-            initials: user?.initials || (res.data.user.role === "admin" ? "AU" : "SU"),
+            name: saved.name || (res.data.user.role === "admin" ? "Admin User" : "Student User"),
+            initials: saved.initials || (res.data.user.role === "admin" ? "AU" : "SU"),
           };
           setUser(verifiedUser);
           localStorage.setItem("sentra_user", JSON.stringify(verifiedUser));
