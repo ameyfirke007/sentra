@@ -1,4 +1,3 @@
-import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import Logo from "./Logo";
 
@@ -47,7 +46,7 @@ function Sidebar({ role = "student" }) {
 
             <Link 
               to="/student-dashboard" 
-              className={`nav-item ${isActive("/my-reports") ? "active" : ""}`}
+              className={`nav-item ${isActive("/student-dashboard") ? "active" : ""}`}
             >
               <span className="nav-icon">
                 <svg viewBox="0 0 24 24" fill="none">
@@ -100,7 +99,7 @@ function Sidebar({ role = "student" }) {
 
             <Link 
               to="/admin-dashboard" 
-              className={`nav-item ${isActive("/admin-reports") ? "active" : ""}`}
+              className={`nav-item ${isActive("/admin-dashboard") ? "active" : ""}`}
             >
               <span className="nav-icon">
                 <svg viewBox="0 0 24 24" fill="none">

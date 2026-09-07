@@ -7,6 +7,9 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import Home           from "./pages/Home";
 import Login          from "./pages/Login";
 import Register       from "./pages/Register";
+import ForgotPassword from "./pages/ForgotPassword";
+import About          from "./pages/About";
+import Contact        from "./pages/Contact";
 import AwarenessHub   from "./pages/AwarenessHub";
 import ReportIncident from "./pages/ReportIncident";
 import TrackIncident  from "./pages/TrackIncident";
@@ -20,15 +23,14 @@ function App() {
         <Routes>
 
           {/* ── Public routes ─────────────────────────────── */}
-          <Route path="/"          element={<Home />} />
-          <Route path="/login"     element={<Login />} />
-          <Route path="/register"  element={<Register />} />
-          <Route path="/awareness" element={<AwarenessHub />} />
-          <Route path="/track"     element={<TrackIncident />} />
-
-          {/* Placeholder public pages (Header links) */}
-          <Route path="/about"   element={<Home />} />
-          <Route path="/contact" element={<Home />} />
+          <Route path="/"                element={<Home />} />
+          <Route path="/login"           element={<Login />} />
+          <Route path="/register"        element={<Register />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/about"           element={<About />} />
+          <Route path="/contact"         element={<Contact />} />
+          <Route path="/awareness"       element={<AwarenessHub />} />
+          <Route path="/track"           element={<TrackIncident />} />
 
           {/* ── Protected — any logged-in user ────────────── */}
           <Route

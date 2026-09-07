@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import API from "../services/api";
@@ -16,7 +16,7 @@ function DashboardNavbar({ title, subtitle }) {
   const notifRef = useRef(null);
 
   // Fetch real notifications
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async () => {
     try {
       const res = await API.get("/notifications");
       setNotifications(res.data.notifications || []);
@@ -25,12 +25,24 @@ function DashboardNavbar({ title, subtitle }) {
       // If notifications not supported yet or error, silent fail
       console.warn("Notifications load error:", err.message);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    if (user) {
-      fetchNotifications();
-    }
+    if (!user) return;
+    let isMounted = true;
+    API.get("/notifications")
+      .then((res) => {
+        if (!isMounted) return;
+        setNotifications(res.data.notifications || []);
+        setUnreadCount(res.data.unreadCount || 0);
+      })
+      .catch((err) => {
+        console.warn("Notifications load error:", err.message);
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, [user]);
 
   // Close dropdowns when clicking outside

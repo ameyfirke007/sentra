@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Sidebar from "../components/sidebar";
 import DashboardNavbar from "../components/DashboardNavbar";
 import API from "../services/api";
@@ -26,7 +26,7 @@ function AdminDashboard() {
   const [outcomeSummary, setOutcomeSummary] = useState("");
   const [outcomeAction, setOutcomeAction] = useState("");
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
       const [incidentsRes, statsRes] = await Promise.all([
@@ -43,10 +43,31 @@ function AdminDashboard() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [statusFilter, searchQuery]);
 
   useEffect(() => {
-    fetchData();
+    let isMounted = true;
+    Promise.all([
+      API.get(`/incidents/admin/all?status=${statusFilter}&search=${searchQuery}`),
+      API.get("/incidents/admin/stats"),
+    ])
+      .then(([incidentsRes, statsRes]) => {
+        if (!isMounted) return;
+        setIncidents(incidentsRes.data.incidents || []);
+        if (statsRes.data.stats) {
+          setStats(statsRes.data.stats);
+        }
+      })
+      .catch((err) => {
+        if (isMounted) console.error("Error loading admin dashboard data:", err);
+      })
+      .finally(() => {
+        if (isMounted) setLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, [statusFilter, searchQuery]);
 
   // Handle status update
@@ -410,6 +431,24 @@ function AdminDashboard() {
                       </span>
                     </p>
                     <p><strong>Assigned To:</strong> {selectedIncident.assignedTo || "Unassigned"}</p>
+
+                    {selectedIncident.attachments && selectedIncident.attachments.length > 0 && (
+                      <div style={{ marginTop: "0.8rem", padding: "0.8rem", background: "#f8fafc", borderRadius: "6px", border: "1px solid #e2e8f0" }}>
+                        <strong>Attachment:</strong>
+                        {selectedIncident.attachments.map((att, index) => (
+                          <div key={index} style={{ marginTop: "0.4rem" }}>
+                            <a
+                              href={`http://localhost:5000${att.path}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{ color: "#4f46e5", fontWeight: 500, wordBreak: "break-all" }}
+                            >
+                              📎 {att.originalName || att.filename || "View Attachment"}
+                            </a>
+                          </div>
+                        ))}
+                      </div>
+                    )}
 
                     {selectedIncident.outcome?.summary && (
                       <div style={{ background: "#f0fdf4", padding: "0.8rem", borderRadius: "6px", marginTop: "0.8rem" }}>

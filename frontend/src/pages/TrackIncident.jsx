@@ -1,5 +1,4 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { useState } from "react";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import API from "../services/api";
@@ -10,7 +9,6 @@ function TrackIncident() {
   const [incident, setIncident] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [searched, setSearched] = useState(false);
 
   const handleTrack = async (e) => {
     e.preventDefault();
@@ -22,7 +20,6 @@ function TrackIncident() {
     setLoading(true);
     setError("");
     setIncident(null);
-    setSearched(true);
 
     try {
       const res = await API.get(`/incidents/track/${refId.trim()}`);
