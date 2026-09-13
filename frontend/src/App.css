@@ -198,3 +198,19 @@ body {
 .page-content {
   padding: 32px;
 }
+
+/* Back Button */
+.back-button { 
+  display: block; 
+  margin: 18px auto 0; 
+  padding: 6px 12px; 
+  border: none; 
+  background: transparent; 
+  color: #64748b; 
+  font-size: 14px; 
+  cursor: pointer; 
+} 
+
+.back-button:hover { 
+  color: #2563eb; 
+}

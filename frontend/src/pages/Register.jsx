@@ -194,6 +194,10 @@ function Register() {
         Already have an account?{" "}
         <Link to="/login">Login here</Link>
       </p>
+
+      <button type="button" className="back-button" onClick={() => navigate(-1)} > 
+        ← Back 
+      </button>
     </AuthLayout>
   );
 }
