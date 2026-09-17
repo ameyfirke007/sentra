@@ -1,39 +1,19 @@
 import axios from "axios";
 
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
 const API = axios.create({
-  baseURL: "http://localhost:5000/api",
+  baseURL: API_URL,
   withCredentials: true,
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-// Request Interceptor: Attach JWT Token if present
-API.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem("sentra_token");
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
-
-// Response Interceptor: Handle auth errors gracefully
+// Response Interceptor: Handle global errors if needed
 API.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response && error.response.status === 401) {
-      // If unauthorized, token might be expired
-      const isAuthRoute = error.config.url?.includes("/auth/");
-      if (!isAuthRoute) {
-        localStorage.removeItem("sentra_token");
-        localStorage.removeItem("sentra_user");
-      }
-    }
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
 export default API;

@@ -30,22 +30,25 @@ function Register() {
       setError("All fields are required.");
       return;
     }
+
     const gmailRegex = /^[a-zA-Z0-9._%+-]+@gmail\.com$/;
     if (!gmailRegex.test(form.email.trim())) {
       setError("Invalid Email");
       return;
     }
+
     if (form.password !== form.confirmPassword) {
       setError("Passwords do not match.");
       return;
     }
+
     if (form.password.length < 6) {
       setError("Password must be at least 6 characters.");
       return;
     }
 
     setLoading(true);
-    
+
     try {
       const result = await register({
         name: form.name,
@@ -62,11 +65,12 @@ function Register() {
         return;
       }
 
-      // Registration successful! Redirect to login page
-      navigate("/login", { state: { registered: true, registeredEmail: form.email } });
-    } catch (err) {
+      // Registration successful! Redirect to login page with success message
+      navigate("/login", {
+        state: { message: "Account created successfully! Please log in with your credentials." },
+      });
+    } catch {
       setLoading(false);
-      console.error("Unexpected registration error:", err);
       setError("Registration failed unexpectedly. Please try again.");
     }
   }
@@ -74,7 +78,6 @@ function Register() {
   return (
     <AuthLayout title="Create Account" subtitle="Join Sentra — Your Campus Safety Platform">
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
-
         {error && (
           <div className="auth-error-banner">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -96,9 +99,13 @@ function Register() {
               </svg>
             </span>
             <input
-              id="name" name="name" type="text"
+              id="name"
+              name="name"
+              type="text"
               placeholder="Enter your full name"
-              value={form.name} onChange={handleChange} disabled={loading}
+              value={form.name}
+              onChange={handleChange}
+              disabled={loading}
             />
           </div>
         </div>
@@ -108,9 +115,13 @@ function Register() {
           <div className="input-wrapper">
             <span className="input-icon" style={{ fontSize: "14px" }}>@</span>
             <input
-              id="username" name="username" type="text"
-              placeholder="Choose a username"
-              value={form.username} onChange={handleChange} disabled={loading}
+              id="username"
+              name="username"
+              type="text"
+              placeholder="Choose a unique username"
+              value={form.username}
+              onChange={handleChange}
+              disabled={loading}
             />
           </div>
         </div>
@@ -125,15 +136,19 @@ function Register() {
               </svg>
             </span>
             <input
-              id="email" name="email" type="email"
+              id="email"
+              name="email"
+              type="email"
               placeholder="Enter your @gmail.com address"
-              value={form.email} onChange={handleChange} disabled={loading}
+              value={form.email}
+              onChange={handleChange}
+              disabled={loading}
             />
           </div>
         </div>
 
         <div className="form-group">
-          <label htmlFor="role">I am a</label>
+          <label htmlFor="role">Role</label>
           <div className="input-wrapper">
             <span className="input-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -143,9 +158,26 @@ function Register() {
                 <path d="M16 3.13a4 4 0 0 1 0 7.75" />
               </svg>
             </span>
-            <select id="role" name="role" value={form.role} onChange={handleChange} disabled={loading}>
+            <select
+              id="role"
+              name="role"
+              value={form.role}
+              onChange={handleChange}
+              disabled={loading}
+              style={{
+                width: "100%",
+                padding: "10px 12px 10px 38px",
+                border: "1px solid #cbd5e1",
+                borderRadius: "8px",
+                fontSize: "14px",
+                background: "white",
+                color: "#1e293b",
+                fontWeight: "500",
+              }}
+            >
               <option value="student">Student</option>
-              <option value="admin">Administrator / Staff</option>
+              <option value="staff">Staff</option>
+              <option value="admin">Admin</option>
             </select>
           </div>
         </div>
@@ -160,9 +192,13 @@ function Register() {
               </svg>
             </span>
             <input
-              id="password" name="password" type="password"
-              placeholder="Create a password (min 6 chars)"
-              value={form.password} onChange={handleChange} disabled={loading}
+              id="password"
+              name="password"
+              type="password"
+              placeholder="Minimum 6 characters"
+              value={form.password}
+              onChange={handleChange}
+              disabled={loading}
             />
           </div>
         </div>
@@ -177,27 +213,46 @@ function Register() {
               </svg>
             </span>
             <input
-              id="confirmPassword" name="confirmPassword" type="password"
+              id="confirmPassword"
+              name="confirmPassword"
+              type="password"
               placeholder="Confirm your password"
-              value={form.confirmPassword} onChange={handleChange} disabled={loading}
+              value={form.confirmPassword}
+              onChange={handleChange}
+              disabled={loading}
             />
           </div>
         </div>
 
         <button type="submit" className="auth-button" disabled={loading}>
-          {loading ? "Creating account…" : "Create Account"}
+          {loading ? "Creating account..." : "Create Account"}
         </button>
-
       </form>
 
       <p className="auth-switch">
-        Already have an account?{" "}
-        <Link to="/login">Login here</Link>
+        Already registered? <Link to="/login">Login</Link>
       </p>
 
-      <button type="button" className="back-button" onClick={() => navigate(-1)} > 
-        ← Back 
-      </button>
+      <div style={{ textAlign: "center", marginTop: "1rem" }}>
+        <Link
+          to="/"
+          className="back-to-home-link"
+          style={{
+            color: "#64748b",
+            fontSize: "14px",
+            fontWeight: 600,
+            textDecoration: "none",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "6px",
+            transition: "color 0.2s ease",
+          }}
+          onMouseEnter={(e) => (e.currentTarget.style.color = "#2563eb")}
+          onMouseLeave={(e) => (e.currentTarget.style.color = "#64748b")}
+        >
+          ← Back to Home
+        </Link>
+      </div>
     </AuthLayout>
   );
 }

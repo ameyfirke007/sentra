@@ -78,8 +78,21 @@
   border: 1px solid #3155e7;
 }
 
-.register-button:hover {
-  background: #2545c5;
+.nav-portal-btn {
+  background: none;
+  border: none;
+  color: #1e3a8a;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 8px 12px;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+.nav-portal-btn:hover {
+  background: #eff6ff;
+  color: #2563eb;
 }
 
 .mobile-menu-toggle {

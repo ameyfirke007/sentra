@@ -32,23 +32,34 @@ const createIncident = async (req, res) => {
     const {
       title,
       description,
+      incidentDescription,
       category,
+      incidentCategory,
+      priority,
+      priorityLevel,
+      type,
       location,
       isAnonymous,
       incidentDate,
     } = req.body;
 
-    if (!title || !description || !category || !location) {
+    const chosenCategory = category || incidentCategory || "Others";
+    const chosenDescription = (description || incidentDescription || "").trim();
+    const chosenLocation = (location || "").trim();
+    const chosenPriority = priority || priorityLevel || "Medium";
+    const chosenType = type || "Security";
+    const chosenTitle = (title && title.trim()) || `${chosenCategory} Incident at ${chosenLocation || "Campus"}`;
+
+    if (!chosenCategory || !chosenLocation || !chosenDescription) {
       return res.status(400).json({
-        message: "Title, description, category, and location are required.",
+        message: "Category, location, and incident description are required.",
       });
     }
 
     const userId = req.user?.userId;
     let reporterName = "Anonymous Reporter";
 
-    const user = await User.findById(userId);
-
+    const user = userId ? await User.findById(userId) : null;
     const isAnon = isAnonymous === true || isAnonymous === "true";
 
     if (!isAnon && user) {
@@ -72,10 +83,12 @@ const createIncident = async (req, res) => {
 
     const incident = await Incident.create({
       referenceId,
-      title: title.trim(),
-      description: description.trim(),
-      category,
-      location: location.trim(),
+      title: chosenTitle,
+      description: chosenDescription,
+      category: chosenCategory,
+      priority: chosenPriority,
+      type: chosenType,
+      location: chosenLocation,
       incidentDate: incidentDate ? new Date(incidentDate) : new Date(),
       status: "Pending",
       isAnonymous: isAnon,
@@ -85,14 +98,14 @@ const createIncident = async (req, res) => {
       statusHistory: [
         {
           status: "Pending",
-          changedBy: userId,
+          changedBy: userId || null,
           changedAt: new Date(),
           comment: "Incident report submitted.",
         },
       ],
     });
 
-    // Create In-App Notification for user (FR-10)
+    // 1. Notification for Student Reporter
     if (userId) {
       await Notification.create({
         recipient: userId,
@@ -103,6 +116,20 @@ const createIncident = async (req, res) => {
       });
     }
 
+    // 2. Notification for Staff & Admin Members (FR-10, Requirement 37)
+    const staffAndAdmins = await User.find({ role: { $in: ["staff", "admin"] } }).select("_id");
+    const staffNotifications = staffAndAdmins.map((adminOrStaff) => ({
+      recipient: adminOrStaff._id,
+      title: `New Incident Reported #${incident.referenceId}`,
+      message: `A new ${chosenCategory} incident [${chosenPriority} Priority] was reported at ${chosenLocation}.`,
+      referenceId: incident.referenceId,
+      type: "alert",
+    }));
+
+    if (staffNotifications.length > 0) {
+      await Notification.insertMany(staffNotifications);
+    }
+
     res.status(201).json({
       message: "Incident report submitted successfully.",
       referenceId: incident.referenceId,
@@ -111,6 +138,8 @@ const createIncident = async (req, res) => {
         referenceId: incident.referenceId,
         title: incident.title,
         category: incident.category,
+        priority: incident.priority,
+        type: incident.type,
         status: incident.status,
         attachments: incident.attachments,
         createdAt: incident.createdAt,
@@ -162,7 +191,7 @@ const trackIncidentByReferenceId = async (req, res) => {
     const incident = await Incident.findOne({
       referenceId: refId.trim().toUpperCase(),
     })
-      .select("referenceId title description category status location createdAt outcome assignedTo statusHistory")
+      .select("referenceId title description category priority type status location incidentDate createdAt outcome assignedTo statusHistory attachments")
       .lean();
 
     if (!incident) {
@@ -183,19 +212,27 @@ const trackIncidentByReferenceId = async (req, res) => {
 };
 
 // ==========================================
-// 4. GET ALL INCIDENTS (Admin Only)
+// 4. GET ALL INCIDENTS (Staff & Admin)
 // ==========================================
 const getAllIncidentsAdmin = async (req, res) => {
   try {
-    const { status, category, search } = req.query;
+    const { status, category, priority, search } = req.query;
     const filter = {};
 
     if (status && status !== "All") {
-      filter.status = status;
+      if (status === "Under Review") {
+        filter.status = { $in: ["Under Review", "In Review"] };
+      } else {
+        filter.status = status;
+      }
     }
 
     if (category && category !== "All") {
       filter.category = category;
+    }
+
+    if (priority && priority !== "All") {
+      filter.priority = priority;
     }
 
     if (search) {
@@ -203,6 +240,7 @@ const getAllIncidentsAdmin = async (req, res) => {
         { referenceId: { $regex: search.trim(), $options: "i" } },
         { title: { $regex: search.trim(), $options: "i" } },
         { location: { $regex: search.trim(), $options: "i" } },
+        { reporterName: { $regex: search.trim(), $options: "i" } },
       ];
     }
 
@@ -211,7 +249,7 @@ const getAllIncidentsAdmin = async (req, res) => {
       .sort({ createdAt: -1 })
       .lean();
 
-    // Zero-Leakage Privacy Sanitizer: Ensure anonymous reports reveal no reporter identity
+    // Zero-Leakage Privacy Sanitizer
     const sanitizedIncidents = rawIncidents.map((inc) => {
       if (inc.isAnonymous) {
         return {
@@ -223,9 +261,7 @@ const getAllIncidentsAdmin = async (req, res) => {
       }
       return {
         ...inc,
-        submittedBy: inc.reporter?.role
-          ? inc.reporter.role.charAt(0).toUpperCase() + inc.reporter.role.slice(1)
-          : "Student",
+        submittedBy: inc.reporterName || (inc.reporter?.name || "Student"),
       };
     });
 
@@ -234,7 +270,7 @@ const getAllIncidentsAdmin = async (req, res) => {
       incidents: sanitizedIncidents,
     });
   } catch (error) {
-    console.error("Error fetching all incidents for admin:", error);
+    console.error("Error fetching incidents for staff/admin:", error);
     res.status(500).json({
       message: "Server error while retrieving incidents.",
     });
@@ -242,14 +278,14 @@ const getAllIncidentsAdmin = async (req, res) => {
 };
 
 // ==========================================
-// 5. UPDATE INCIDENT STATUS (Admin Only)
+// 5. UPDATE INCIDENT STATUS (Staff & Admin)
 // ==========================================
 const updateIncidentStatus = async (req, res) => {
   try {
     const { id } = req.params;
     const { status, comment } = req.body;
 
-    const validStatuses = ["Pending", "In Review", "Resolved", "Dismissed"];
+    const validStatuses = ["Pending", "Under Review", "In Review", "In Progress", "Resolved", "Dismissed"];
 
     if (!validStatuses.includes(status)) {
       return res.status(400).json({
@@ -274,7 +310,7 @@ const updateIncidentStatus = async (req, res) => {
 
     await incident.save();
 
-    // Trigger Notification to Reporter (FR-10)
+    // Trigger Notification to Reporter
     if (incident.reporter) {
       await Notification.create({
         recipient: incident.reporter,
@@ -298,7 +334,7 @@ const updateIncidentStatus = async (req, res) => {
 };
 
 // ==========================================
-// 6. ASSIGN INCIDENT INVESTIGATOR (Admin Only)
+// 6. ASSIGN INCIDENT INVESTIGATOR (Staff & Admin)
 // ==========================================
 const assignIncident = async (req, res) => {
   try {
@@ -317,9 +353,9 @@ const assignIncident = async (req, res) => {
 
     incident.assignedTo = assignedTo.trim();
     if (incident.status === "Pending") {
-      incident.status = "In Review";
+      incident.status = "In Progress";
       incident.statusHistory.push({
-        status: "In Review",
+        status: "In Progress",
         changedBy: req.user.userId,
         changedAt: new Date(),
         comment: `Assigned to ${assignedTo.trim()}`,
@@ -333,7 +369,7 @@ const assignIncident = async (req, res) => {
       await Notification.create({
         recipient: incident.reporter,
         title: `Investigation Assigned for #${incident.referenceId}`,
-        message: `Your report has been assigned to "${assignedTo.trim()}" and is currently In Review.`,
+        message: `Your report has been assigned to "${assignedTo.trim()}" and is currently In Progress.`,
         referenceId: incident.referenceId,
         type: "assignment",
       });
@@ -352,7 +388,7 @@ const assignIncident = async (req, res) => {
 };
 
 // ==========================================
-// 7. RECORD OUTCOME & RESOLVE (Admin Only)
+// 7. RECORD OUTCOME & RESOLVE (Staff & Admin)
 // ==========================================
 const resolveIncidentOutcome = async (req, res) => {
   try {
@@ -388,7 +424,7 @@ const resolveIncidentOutcome = async (req, res) => {
 
     await incident.save();
 
-    // Trigger Notification for Case Closure (FR-10)
+    // Trigger Notification for Case Closure
     if (incident.reporter) {
       await Notification.create({
         recipient: incident.reporter,
@@ -412,13 +448,14 @@ const resolveIncidentOutcome = async (req, res) => {
 };
 
 // ==========================================
-// 8. GET ADMIN METRICS & STATS (Admin Only)
+// 8. GET STATS, GRAPHS & OFFICERS (Staff & Admin)
 // ==========================================
 const getAdminStats = async (req, res) => {
   try {
     const total = await Incident.countDocuments();
     const pending = await Incident.countDocuments({ status: "Pending" });
-    const inReview = await Incident.countDocuments({ status: "In Review" });
+    const underReview = await Incident.countDocuments({ status: { $in: ["Under Review", "In Review"] } });
+    const inProgress = await Incident.countDocuments({ status: "In Progress" });
     const resolved = await Incident.countDocuments({ status: "Resolved" });
     const dismissed = await Incident.countDocuments({ status: "Dismissed" });
 
@@ -426,24 +463,86 @@ const getAdminStats = async (req, res) => {
     const categoryStats = await Incident.aggregate([
       { $group: { _id: "$category", count: { $sum: 1 } } },
     ]);
-
     const categories = {};
     categoryStats.forEach((cat) => {
       categories[cat._id] = cat.count;
     });
 
+    // Graph 1: Reports by Day (Last 7 days of actual incidents)
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+    sevenDaysAgo.setHours(0, 0, 0, 0);
+
+    const dailyIncidents = await Incident.aggregate([
+      { $match: { createdAt: { $gte: sevenDaysAgo } } },
+      {
+        $group: {
+          _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]);
+
+    // Build complete 7-day array
+    const reportsByDay = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const dateStr = d.toISOString().split("T")[0];
+      const found = dailyIncidents.find((item) => item._id === dateStr);
+      reportsByDay.push({
+        date: dateStr,
+        day: d.toLocaleDateString(undefined, { weekday: "short" }),
+        count: found ? found.count : 0,
+      });
+    }
+
+    // Graph 2: Intake vs Cleared / Resolved
+    const intakeVsCleared = {
+      intake: total,
+      cleared: resolved,
+      inProgress: pending + underReview + inProgress,
+    };
+
+    // Campus Safety Officers List
+    const staffOfficers = await User.find({ role: { $in: ["staff", "admin"] } })
+      .select("name email role username")
+      .lean();
+
+    const officersWithAssignments = await Promise.all(
+      staffOfficers.map(async (officer) => {
+        const activeCases = await Incident.countDocuments({
+          assignedTo: { $regex: officer.name, $options: "i" },
+          status: { $nin: ["Resolved", "Dismissed"] },
+        });
+        return {
+          id: officer._id,
+          name: officer.name,
+          email: officer.email,
+          role: officer.role,
+          activeCases: activeCases || 0,
+        };
+      })
+    );
+
     res.status(200).json({
       stats: {
         total,
         pending,
-        inReview,
+        underReview,
+        inReview: underReview,
+        inProgress,
         resolved,
         dismissed,
         categories,
+        reportsByDay,
+        intakeVsCleared,
+        officers: officersWithAssignments,
       },
     });
   } catch (error) {
-    console.error("Error computing admin stats:", error);
+    console.error("Error computing stats and graphs:", error);
     res.status(500).json({
       message: "Server error while computing statistics.",
     });

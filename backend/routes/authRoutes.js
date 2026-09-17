@@ -3,28 +3,31 @@ const express = require("express");
 const {
   registerUser,
   loginUser,
+  getMe,
   logoutUser,
+  resetPassword,
+  updateProfile,
+  adminCreateUser,
+  adminGetUsers,
 } = require("../controllers/authController");
 
 const authMiddleware = require("../middleware/authMiddleware");
+const roleMiddleware = require("../middleware/roleMiddleware");
 
 const router = express.Router();
 
-// Register
+// Public auth endpoints
 router.post("/register", registerUser);
-
-// Login
 router.post("/login", loginUser);
-
-// Logout
 router.post("/logout", logoutUser);
+router.post("/reset-password", resetPassword);
 
-// Test protected route
-router.get("/me", authMiddleware, (req, res) => {
-  res.status(200).json({
-    message: "Authentication successful.",
-    user: req.user,
-  });
-});
+// Authenticated session check & profile
+router.get("/me", authMiddleware, getMe);
+router.put("/profile", authMiddleware, updateProfile);
+
+// Admin user management endpoints
+router.post("/admin/users", authMiddleware, roleMiddleware("admin"), adminCreateUser);
+router.get("/admin/users", authMiddleware, roleMiddleware("admin"), adminGetUsers);
 
 module.exports = router;

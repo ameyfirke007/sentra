@@ -14,6 +14,7 @@ import AwarenessHub   from "./pages/AwarenessHub";
 import ReportIncident from "./pages/ReportIncident";
 import TrackIncident  from "./pages/TrackIncident";
 import StudentDashboard from "./pages/StudentDashboard";
+import StaffDashboard   from "./pages/StaffDashboard";
 import AdminDashboard   from "./pages/AdminDashboard";
 
 function App() {
@@ -42,20 +43,22 @@ function App() {
             }
           />
 
-          {/* ── Protected — students & staff ───────────────── */}
+          {/* ── Protected — students only ──────────────────── */}
           <Route
             path="/student-dashboard"
             element={
-              <ProtectedRoute allowedRoles={["student", "staff"]}>
+              <ProtectedRoute allowedRoles={["student"]}>
                 <StudentDashboard />
               </ProtectedRoute>
             }
           />
+
+          {/* ── Protected — staff & admin ──────────────────── */}
           <Route
             path="/staff-dashboard"
             element={
-              <ProtectedRoute allowedRoles={["student", "staff"]}>
-                <StudentDashboard />
+              <ProtectedRoute allowedRoles={["staff", "admin"]}>
+                <StaffDashboard />
               </ProtectedRoute>
             }
           />

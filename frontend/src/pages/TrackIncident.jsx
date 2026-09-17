@@ -39,12 +39,13 @@ function TrackIncident() {
     switch (status) {
       case "Pending":
         return 1;
+      case "Under Review":
       case "In Review":
         return 2;
-      case "Resolved":
+      case "In Progress":
         return 3;
-      case "Dismissed":
-        return -1;
+      case "Resolved":
+        return 4;
       default:
         return 1;
     }
@@ -57,7 +58,7 @@ function TrackIncident() {
       <Header />
 
       <main className="report-incident-container">
-        <div className="report-card" style={{ maxWidth: "800px" }}>
+        <div className="report-card" style={{ maxWidth: "840px" }}>
           <div className="report-card-header">
             <div className="header-icon">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -114,112 +115,49 @@ function TrackIncident() {
 
           {incident && (
             <div style={{ padding: "0 1.5rem 2rem" }}>
-              {/* Progress Timeline Stepper */}
-              <div style={{ margin: "1.5rem 0 2rem", background: "#f8fafc", padding: "1.5rem", borderRadius: "10px" }}>
-                <h4 style={{ marginBottom: "1.2rem", color: "#1e293b" }}>Investigation Lifecycle</h4>
+              {/* Progress Timeline Stepper (Requirement 27) */}
+              <div style={{ margin: "1.5rem 0 2rem", background: "#f8fafc", padding: "1.5rem", borderRadius: "10px", border: "1px solid #e2e8f0" }}>
+                <h4 style={{ marginBottom: "1.2rem", color: "#1e293b" }}>Status Timeline</h4>
                 <div style={{ display: "flex", justifyContent: "space-between", position: "relative" }}>
-                  {/* Progress Line */}
-                  <div
-                    style={{
-                      position: "absolute",
-                      top: "20px",
-                      left: "15%",
-                      right: "15%",
-                      height: "4px",
-                      background: "#e2e8f0",
-                      zIndex: 1,
-                    }}
-                  >
-                    <div
-                      style={{
-                        height: "100%",
-                        background: "#4f46e5",
-                        width: step === 1 ? "0%" : step === 2 ? "50%" : "100%",
-                        transition: "width 0.4s ease",
-                      }}
-                    />
-                  </div>
-
-                  {/* Step 1: Received */}
-                  <div style={{ position: "relative", zIndex: 2, textAlign: "center", width: "30%" }}>
-                    <div
-                      style={{
-                        width: "40px",
-                        height: "40px",
-                        borderRadius: "50%",
-                        background: step >= 1 ? "#4f46e5" : "#cbd5e1",
-                        color: "#fff",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        margin: "0 auto 0.5rem",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      ✓
-                    </div>
-                    <span style={{ fontSize: "0.85rem", fontWeight: 600, color: step >= 1 ? "#1e293b" : "#94a3b8" }}>
-                      1. Pending Triage
-                    </span>
-                  </div>
-
-                  {/* Step 2: In Review */}
-                  <div style={{ position: "relative", zIndex: 2, textAlign: "center", width: "30%" }}>
-                    <div
-                      style={{
-                        width: "40px",
-                        height: "40px",
-                        borderRadius: "50%",
-                        background: step >= 2 ? "#4f46e5" : "#cbd5e1",
-                        color: "#fff",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        margin: "0 auto 0.5rem",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      {step >= 2 ? "✓" : "2"}
-                    </div>
-                    <span style={{ fontSize: "0.85rem", fontWeight: 600, color: step >= 2 ? "#1e293b" : "#94a3b8" }}>
-                      2. Under Investigation
-                    </span>
-                  </div>
-
-                  {/* Step 3: Resolved */}
-                  <div style={{ position: "relative", zIndex: 2, textAlign: "center", width: "30%" }}>
-                    <div
-                      style={{
-                        width: "40px",
-                        height: "40px",
-                        borderRadius: "50%",
-                        background: step >= 3 ? "#10b981" : "#cbd5e1",
-                        color: "#fff",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        margin: "0 auto 0.5rem",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      {step >= 3 ? "✓" : "3"}
-                    </div>
-                    <span style={{ fontSize: "0.85rem", fontWeight: 600, color: step >= 3 ? "#059669" : "#94a3b8" }}>
-                      3. Case Resolved
-                    </span>
-                  </div>
+                  {["Pending", "Under Review", "In Progress", "Resolved"].map((stepName, idx) => {
+                    const isPassed = step >= idx + 1;
+                    return (
+                      <div key={stepName} style={{ flex: 1, position: "relative", textAlign: "center" }}>
+                        <div
+                          style={{
+                            width: "36px",
+                            height: "36px",
+                            borderRadius: "50%",
+                            background: isPassed ? (stepName === "Resolved" ? "#10b981" : "#2563eb") : "#cbd5e1",
+                            color: "#fff",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            margin: "0 auto 0.5rem",
+                            fontWeight: "bold",
+                            fontSize: "14px",
+                          }}
+                        >
+                          {isPassed ? "✓" : idx + 1}
+                        </div>
+                        <span style={{ fontSize: "0.85rem", fontWeight: 600, color: isPassed ? "#1e293b" : "#94a3b8" }}>
+                          {stepName}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Incident Details Card */}
-              <div style={{ border: "1px solid #e2e8f0", borderRadius: "8px", padding: "1.5rem" }}>
+              {/* Incident Details Card (Requirement 27) */}
+              <div style={{ border: "1px solid #e2e8f0", borderRadius: "10px", padding: "1.5rem", background: "white" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
                   <h3 style={{ margin: 0, color: "#1e293b" }}>{incident.title}</h3>
                   <span
                     className={`status-badge ${
                       incident.status === "Resolved"
                         ? "resolved"
-                        : incident.status === "In Review"
+                        : incident.status === "In Review" || incident.status === "Under Review" || incident.status === "In Progress"
                         ? "review"
                         : "pending"
                     }`}
@@ -228,24 +166,42 @@ function TrackIncident() {
                   </span>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "1rem", marginBottom: "1rem" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "1rem", marginBottom: "1.2rem" }}>
                   <div>
-                    <span style={{ fontSize: "0.8rem", color: "#64748b", display: "block" }}>Reference Code</span>
-                    <strong style={{ color: "#4f46e5", fontSize: "1.1rem" }}>{incident.referenceId}</strong>
+                    <span style={{ fontSize: "0.8rem", color: "#64748b", display: "block" }}>Reference ID</span>
+                    <strong style={{ color: "#2563eb", fontSize: "1.1rem" }}>{incident.referenceId}</strong>
                   </div>
                   <div>
                     <span style={{ fontSize: "0.8rem", color: "#64748b", display: "block" }}>Category</span>
                     <strong>{incident.category}</strong>
                   </div>
                   <div>
+                    <span style={{ fontSize: "0.8rem", color: "#64748b", display: "block" }}>Priority</span>
+                    <strong style={{ color: incident.priority === "Critical" || incident.priority === "High" ? "#dc2626" : "#2563eb" }}>
+                      {incident.priority || "Medium"}
+                    </strong>
+                  </div>
+                  <div>
+                    <span style={{ fontSize: "0.8rem", color: "#64748b", display: "block" }}>Type</span>
+                    <strong>{incident.type || "Security"}</strong>
+                  </div>
+                  <div>
                     <span style={{ fontSize: "0.8rem", color: "#64748b", display: "block" }}>Location</span>
                     <strong>{incident.location}</strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: "0.8rem", color: "#64748b", display: "block" }}>Submitted On</span>
+                    <span style={{ fontSize: "0.8rem", color: "#64748b", display: "block" }}>Date Reported</span>
                     <strong>{new Date(incident.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}</strong>
                   </div>
                 </div>
+
+                {/* Incident Description Details */}
+                {incident.description && (
+                  <div style={{ background: "#f8fafc", padding: "1rem", borderRadius: "8px", marginBottom: "1rem", border: "1px solid #f1f5f9" }}>
+                    <span style={{ fontSize: "0.8rem", color: "#64748b", display: "block", marginBottom: "4px" }}>Incident Narrative</span>
+                    <p style={{ margin: 0, fontSize: "0.9rem", color: "#334155", lineHeight: "1.6" }}>{incident.description}</p>
+                  </div>
+                )}
 
                 {incident.assignedTo && incident.assignedTo !== "Unassigned" && (
                   <div style={{ background: "#eef2ff", padding: "0.8rem", borderRadius: "6px", marginBottom: "1rem" }}>

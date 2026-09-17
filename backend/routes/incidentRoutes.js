@@ -12,7 +12,6 @@ const {
 
 const authMiddleware = require("../middleware/authMiddleware");
 const roleMiddleware = require("../middleware/roleMiddleware");
-
 const upload = require("../middleware/uploadMiddleware");
 
 const router = express.Router();
@@ -25,12 +24,15 @@ router.get("/my", authMiddleware, getMyIncidents);
 router.get("/track/:refId", trackIncidentByReferenceId);
 
 // ==========================================
-// ADMINISTRATOR PROTECTED ENDPOINTS
+// STAFF & ADMINISTRATOR PROTECTED ENDPOINTS
 // ==========================================
-router.get("/admin/all", authMiddleware, roleMiddleware("admin"), getAllIncidentsAdmin);
-router.get("/admin/stats", authMiddleware, roleMiddleware("admin"), getAdminStats);
-router.patch("/admin/:id/status", authMiddleware, roleMiddleware("admin"), updateIncidentStatus);
-router.patch("/admin/:id/assign", authMiddleware, roleMiddleware("admin"), assignIncident);
-router.post("/admin/:id/outcome", authMiddleware, roleMiddleware("admin"), resolveIncidentOutcome);
+router.get("/admin/all", authMiddleware, roleMiddleware("admin", "staff"), getAllIncidentsAdmin);
+router.get("/admin/stats", authMiddleware, roleMiddleware("admin", "staff"), getAdminStats);
+router.get("/staff/all", authMiddleware, roleMiddleware("admin", "staff"), getAllIncidentsAdmin);
+router.get("/staff/stats", authMiddleware, roleMiddleware("admin", "staff"), getAdminStats);
+
+router.patch("/admin/:id/status", authMiddleware, roleMiddleware("admin", "staff"), updateIncidentStatus);
+router.patch("/admin/:id/assign", authMiddleware, roleMiddleware("admin", "staff"), assignIncident);
+router.post("/admin/:id/outcome", authMiddleware, roleMiddleware("admin", "staff"), resolveIncidentOutcome);
 
 module.exports = router;

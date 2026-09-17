@@ -4,7 +4,13 @@ import { useAuth } from "../context/AuthContext";
 import API from "../services/api";
 import "./DashboardNavbar.css";
 
-function DashboardNavbar({ title, subtitle }) {
+function DashboardNavbar({
+  title,
+  subtitle,
+  onOpenProfile,
+  onToggleSidebar,
+  isSidebarOpen = false,
+}) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -96,9 +102,24 @@ function DashboardNavbar({ title, subtitle }) {
 
   return (
     <header className="dashboard-navbar">
-      <div className="navbar-title">
-        <h2>{title}</h2>
-        {subtitle && <p>{subtitle}</p>}
+      <div className="navbar-left-group">
+        {onToggleSidebar && (
+          <button
+            type="button"
+            className={`hamburger-btn ${isSidebarOpen ? "active" : ""}`}
+            onClick={onToggleSidebar}
+            aria-label={isSidebarOpen ? "Close navigation sidebar" : "Open navigation sidebar"}
+            title="Toggle Navigation Menu (☰)"
+          >
+            <span className="hamburger-line line-1" />
+            <span className="hamburger-line line-2" />
+            <span className="hamburger-line line-3" />
+          </button>
+        )}
+        <div className="navbar-title">
+          <h2>{title}</h2>
+          {subtitle && <p>{subtitle}</p>}
+        </div>
       </div>
 
       <div className="navbar-right">
@@ -223,7 +244,13 @@ function DashboardNavbar({ title, subtitle }) {
         <div className="user-dropdown-wrapper" ref={dropdownRef}>
           <button
             className="user-chip"
-            onClick={() => setDropdownOpen((v) => !v)}
+            onClick={() => {
+              if (onOpenProfile) {
+                onOpenProfile();
+              } else {
+                setDropdownOpen((v) => !v);
+              }
+            }}
             aria-haspopup="true"
             aria-expanded={dropdownOpen}
           >
@@ -262,7 +289,7 @@ function DashboardNavbar({ title, subtitle }) {
               <div className="dropdown-divider" />
 
               <Link
-                to={user.role === "admin" ? "/admin-dashboard" : "/student-dashboard"}
+                to={user.role === "admin" ? "/admin-dashboard" : user.role === "staff" ? "/staff-dashboard" : "/student-dashboard"}
                 className="dropdown-item"
                 onClick={() => setDropdownOpen(false)}
               >
@@ -271,6 +298,23 @@ function DashboardNavbar({ title, subtitle }) {
                 </svg>
                 My Dashboard
               </Link>
+
+              {onOpenProfile && user.role === "student" && (
+                <button
+                  className="dropdown-item"
+                  onClick={() => {
+                    setDropdownOpen(false);
+                    onOpenProfile();
+                  }}
+                  style={{ background: "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                  Edit Profile
+                </button>
+              )}
 
               {user.role !== "admin" && (
                 <Link

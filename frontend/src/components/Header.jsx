@@ -1,21 +1,62 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Logo from "./Logo";
 import { useAuth } from "../context/AuthContext";
-import { useNavigate } from "react-router-dom";
 
 function Header() {
   const location = useLocation();
-  const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const isHome = location.pathname === "/";
   const isActive = (path) => location.pathname === path;
 
-  function handleLogout() {
-    logout();
+  const scrollToSection = (sectionId) => {
+    setMobileMenuOpen(false);
+    if (isHome) {
+      const el = document.getElementById(sectionId);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+    }
+    navigate(`/${sectionId}`);
+  };
+
+  const handleReportClick = (e) => {
+    e.preventDefault();
+    setMobileMenuOpen(false);
+    if (!user) {
+      navigate("/login", { state: { from: "/report-incident", reason: "report" } });
+    } else {
+      navigate("/report-incident");
+    }
+  };
+
+  const handleStudentPortal = () => {
+    setMobileMenuOpen(false);
+    if (user && user.role === "student") {
+      navigate("/student-dashboard");
+    } else {
+      navigate("/login", { state: { from: "/student-dashboard" } });
+    }
+  };
+
+  const handleStaffPortal = () => {
+    setMobileMenuOpen(false);
+    if (user && (user.role === "staff" || user.role === "admin")) {
+      navigate("/staff-dashboard");
+    } else {
+      navigate("/login", { state: { from: "/staff-dashboard" } });
+    }
+  };
+
+  const handleLogout = async () => {
+    setMobileMenuOpen(false);
+    await logout();
     navigate("/", { replace: true });
-  }
+  };
 
   return (
     <header className="home-header">
@@ -25,7 +66,7 @@ function Header() {
         </Link>
       </div>
 
-      {/* Hamburger – mobile only */}
+      {/* Hamburger Menu Toggle (Mobile) */}
       <button
         className="mobile-menu-toggle"
         onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -40,34 +81,90 @@ function Header() {
         </svg>
       </button>
 
-      {/* Public nav */}
+      {/* Main Navigation */}
       <nav className={`home-nav ${mobileMenuOpen ? "open" : ""}`}>
-        <Link to="/"          className={isActive("/")          ? "active" : ""}>Home</Link>
-        <Link to="/track"      className={isActive("/track")      ? "active" : ""}>Track Status</Link>
-        <Link to="/awareness" className={isActive("/awareness") ? "active" : ""}>Awareness Hub</Link>
-        <Link to="/about"     className={isActive("/about")     ? "active" : ""}>About</Link>
-        <Link to="/contact"   className={isActive("/contact")   ? "active" : ""}>Contact</Link>
+        <Link
+          to="/"
+          className={isActive("/") ? "active" : ""}
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          Home
+        </Link>
+
+        <a
+          href="#awareness"
+          className={isActive("/awareness") ? "active" : ""}
+          onClick={(e) => {
+            e.preventDefault();
+            scrollToSection("awareness");
+          }}
+        >
+          Awareness
+        </a>
+
+        <a
+          href="#track-incident"
+          className={isActive("/track") ? "active" : ""}
+          onClick={(e) => {
+            e.preventDefault();
+            scrollToSection("track-incident");
+          }}
+        >
+          Track Incidents
+        </a>
+
+        <a href="#report-incident" onClick={handleReportClick}>
+          Report Incidents
+        </a>
+
+        <a
+          href="#contact"
+          className={isActive("/contact") ? "active" : ""}
+          onClick={(e) => {
+            e.preventDefault();
+            scrollToSection("contact");
+          }}
+        >
+          Contact
+        </a>
       </nav>
 
-      {/* Auth actions */}
+      {/* Right Side Actions */}
       <div className="header-actions">
         {user ? (
           <>
-            {/* Show dashboard shortcut when logged in */}
-            <Link
-              to={user.role === "admin" ? "/admin-dashboard" : "/student-dashboard"}
+            <button
+              onClick={() => {
+                if (user.role === "admin") navigate("/admin-dashboard");
+                else if (user.role === "staff") navigate("/staff-dashboard");
+                else navigate("/student-dashboard");
+              }}
               className="login-button"
             >
-              My Dashboard
-            </Link>
+              {user.role === "admin"
+                ? "Admin Portal"
+                : user.role === "staff"
+                ? "Staff Portal"
+                : "Student Portal"}
+            </button>
             <button className="register-button logout-btn" onClick={handleLogout}>
               Logout
             </button>
           </>
         ) : (
           <>
-            <Link to="/login"    className="login-button">Login</Link>
-            <Link to="/register" className="register-button">Register</Link>
+            <button className="nav-portal-btn" onClick={handleStudentPortal}>
+              Student Portal
+            </button>
+            <button className="nav-portal-btn" onClick={handleStaffPortal}>
+              Staff Portal
+            </button>
+            <Link to="/login" className="login-button">
+              Login
+            </Link>
+            <Link to="/register" className="register-button">
+              Register
+            </Link>
           </>
         )}
       </div>

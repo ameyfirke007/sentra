@@ -1,11 +1,14 @@
 import { useState, useEffect, useCallback } from "react";
 import Sidebar from "../components/sidebar";
 import DashboardNavbar from "../components/DashboardNavbar";
+import StatusDropdown from "../components/StatusDropdown";
 import API from "../services/api";
 import "../App.css";
 import "./Dashboard.css";
 
 function AdminDashboard() {
+  // Sidebar hidden by default, toggled via hamburger menu
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [incidents, setIncidents] = useState([]);
   const [stats, setStats] = useState({
     total: 0,
@@ -21,10 +24,67 @@ function AdminDashboard() {
   const [actionLoading, setActionLoading] = useState(false);
   const [actionMessage, setActionMessage] = useState("");
 
-  // Modal form states
   const [assigneeName, setAssigneeName] = useState("");
   const [outcomeSummary, setOutcomeSummary] = useState("");
   const [outcomeAction, setOutcomeAction] = useState("");
+
+  // Admin User Management States (Requirements 39 & 40)
+  const [activeTab, setActiveTab] = useState("incidents"); // "incidents" | "users"
+  const [userList, setUserList] = useState([]);
+  const [userLoading, setUserLoading] = useState(false);
+  const [newUserName, setNewUserName] = useState("");
+  const [newUserUsername, setNewUserUsername] = useState("");
+  const [newUserEmail, setNewUserEmail] = useState("");
+  const [newUserPassword, setNewUserPassword] = useState("");
+  const [newUserRole, setNewUserRole] = useState("student");
+  const [userActionMsg, setUserActionMsg] = useState("");
+  const [userActionErr, setUserActionErr] = useState("");
+
+  const fetchUsers = useCallback(async () => {
+    try {
+      setUserLoading(true);
+      const res = await API.get("/auth/admin/users");
+      setUserList(res.data.users || []);
+    } catch (err) {
+      console.error("Error loading users:", err);
+    } finally {
+      setUserLoading(false);
+    }
+  }, []);
+
+  const handleCreateUser = async (e) => {
+    e.preventDefault();
+    setUserActionMsg("");
+    setUserActionErr("");
+
+    if (!newUserName || !newUserUsername || !newUserEmail || !newUserPassword) {
+      setUserActionErr("All fields are required.");
+      return;
+    }
+
+    try {
+      setActionLoading(true);
+      const res = await API.post("/auth/admin/users", {
+        name: newUserName,
+        username: newUserUsername,
+        email: newUserEmail,
+        password: newUserPassword,
+        role: newUserRole,
+      });
+
+      setUserActionMsg(res.data.message || `Created ${newUserRole} successfully.`);
+      setNewUserName("");
+      setNewUserUsername("");
+      setNewUserEmail("");
+      setNewUserPassword("");
+      fetchUsers();
+    } catch (err) {
+      console.error("Failed to create user:", err);
+      setUserActionErr(err.response?.data?.message || "Failed to create user account.");
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
   const fetchData = useCallback(async () => {
     try {
@@ -162,21 +222,229 @@ function AdminDashboard() {
   };
 
   return (
-    <div className="app-layout">
-      <Sidebar role="admin" />
+    <div className={`app-layout ${sidebarOpen ? "sidebar-open" : ""}`}>
+      <Sidebar
+        role="admin"
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+      />
 
       <div className="main-area">
         <DashboardNavbar
           title="Admin Dashboard"
           subtitle="Monitor and manage all incident reports across campus"
+          onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
+          isSidebarOpen={sidebarOpen}
         />
 
         <main className="page-content">
-          <div className="admin-grid-layout">
-            {/* Left Side: Stats & Reports */}
-            <div className="admin-left-col">
-              {/* Stat Cards Row */}
-              <div className="stat-cards-grid">
+          {/* Admin Navigation Tabs */}
+          <div style={{ display: "flex", gap: "10px", marginBottom: "1.5rem" }}>
+            <button
+              onClick={() => setActiveTab("incidents")}
+              style={{
+                padding: "10px 20px",
+                fontSize: "14px",
+                fontWeight: 600,
+                borderRadius: "8px",
+                border: "none",
+                background: activeTab === "incidents" ? "#2563eb" : "white",
+                color: activeTab === "incidents" ? "white" : "#475569",
+                cursor: "pointer",
+                boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
+              }}
+            >
+              🛡️ Incident Management
+            </button>
+            <button
+              onClick={() => {
+                setActiveTab("users");
+                fetchUsers();
+              }}
+              style={{
+                padding: "10px 20px",
+                fontSize: "14px",
+                fontWeight: 600,
+                borderRadius: "8px",
+                border: "none",
+                background: activeTab === "users" ? "#2563eb" : "white",
+                color: activeTab === "users" ? "white" : "#475569",
+                cursor: "pointer",
+                boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
+              }}
+            >
+              👥 User Management (Admin Only)
+            </button>
+          </div>
+
+          {activeTab === "users" ? (
+            /* ── User Management Section (Requirements 39 & 40) ── */
+            <div>
+              {userActionMsg && (
+                <div className="auth-success-banner" style={{ marginBottom: "1rem" }}>
+                  ✓ {userActionMsg}
+                </div>
+              )}
+              {userActionErr && (
+                <div className="auth-error-banner" style={{ marginBottom: "1rem" }}>
+                  ⚠️ {userActionErr}
+                </div>
+              )}
+
+              {/* Quick Preset Buttons */}
+              <div style={{ display: "flex", gap: "10px", marginBottom: "1rem" }}>
+                <button
+                  className="btn-secondary"
+                  onClick={() => setNewUserRole("student")}
+                  style={{
+                    background: newUserRole === "student" ? "#e0e7ff" : "white",
+                    borderColor: newUserRole === "student" ? "#4338ca" : "#cbd5e1",
+                    color: newUserRole === "student" ? "#4338ca" : "#334155",
+                    fontWeight: 600,
+                  }}
+                >
+                  + Add Student
+                </button>
+                <button
+                  className="btn-secondary"
+                  onClick={() => setNewUserRole("staff")}
+                  style={{
+                    background: newUserRole === "staff" ? "#e0e7ff" : "white",
+                    borderColor: newUserRole === "staff" ? "#4338ca" : "#cbd5e1",
+                    color: newUserRole === "staff" ? "#4338ca" : "#334155",
+                    fontWeight: 600,
+                  }}
+                >
+                  + Add Staff
+                </button>
+              </div>
+
+              {/* User Creation Form */}
+              <div className="dashboard-card shadow-sm" style={{ marginBottom: "1.5rem" }}>
+                <h4 style={{ margin: "0 0 1rem 0", color: "#1e293b" }}>
+                  Create New {newUserRole === "student" ? "Student" : newUserRole === "staff" ? "Staff Member" : "User"}
+                </h4>
+                <form onSubmit={handleCreateUser}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "12px", marginBottom: "12px" }}>
+                    <div>
+                      <label style={{ fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px" }}>Full Name *</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. John Doe"
+                        value={newUserName}
+                        onChange={(e) => setNewUserName(e.target.value)}
+                        required
+                        style={{ width: "100%", padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px" }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px" }}>Username *</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. jdoe"
+                        value={newUserUsername}
+                        onChange={(e) => setNewUserUsername(e.target.value)}
+                        required
+                        style={{ width: "100%", padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px" }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px" }}>Gmail Address *</label>
+                      <input
+                        type="email"
+                        placeholder="e.g. jdoe@gmail.com"
+                        value={newUserEmail}
+                        onChange={(e) => setNewUserEmail(e.target.value)}
+                        required
+                        style={{ width: "100%", padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px" }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px" }}>Initial Password *</label>
+                      <input
+                        type="password"
+                        placeholder="Min 6 characters"
+                        value={newUserPassword}
+                        onChange={(e) => setNewUserPassword(e.target.value)}
+                        required
+                        style={{ width: "100%", padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px" }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px" }}>Role *</label>
+                      <select
+                        value={newUserRole}
+                        onChange={(e) => setNewUserRole(e.target.value)}
+                        style={{ width: "100%", padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", background: "white" }}
+                      >
+                        <option value="student">Student</option>
+                        <option value="staff">Staff</option>
+                        <option value="admin">Admin</option>
+                      </select>
+                    </div>
+                  </div>
+                  <button type="submit" className="btn-primary" disabled={actionLoading}>
+                    {actionLoading ? "Creating..." : "Create Login"}
+                  </button>
+                </form>
+              </div>
+
+              {/* Users Table */}
+              <div className="dashboard-card shadow-sm">
+                <div className="card-header-flex">
+                  <h3 className="card-heading">All Registered Users ({userList.length})</h3>
+                  <button className="btn-secondary" onClick={fetchUsers} disabled={userLoading}>
+                    {userLoading ? "Refreshing..." : "Refresh Users"}
+                  </button>
+                </div>
+
+                <div className="table-responsive">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Full Name</th>
+                        <th>Username</th>
+                        <th>Gmail Address</th>
+                        <th>Role</th>
+                        <th>Registered Date</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {userList.map((u) => (
+                        <tr key={u.id}>
+                          <td><strong>{u.name}</strong></td>
+                          <td>@{u.username}</td>
+                          <td>{u.email}</td>
+                          <td>
+                            <span
+                              style={{
+                                display: "inline-block",
+                                padding: "2px 8px",
+                                borderRadius: "4px",
+                                fontSize: "12px",
+                                fontWeight: 600,
+                                background: u.role === "admin" ? "#fef3c7" : u.role === "staff" ? "#e0e7ff" : "#f1f5f9",
+                                color: u.role === "admin" ? "#92400e" : u.role === "staff" ? "#3730a3" : "#334155",
+                                textTransform: "capitalize",
+                              }}
+                            >
+                              {u.role}
+                            </span>
+                          </td>
+                          <td>{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "N/A"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="admin-grid-layout">
+              {/* Left Side: Stats & Reports */}
+              <div className="admin-left-col">
+                {/* Stat Cards Row */}
+                <div className="stat-cards-grid">
                 <div className="stat-card">
                   <div className="stat-icon-wrapper purple">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -260,29 +528,14 @@ function AdminDashboard() {
                       placeholder="Search ref ID or title..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      style={{
-                        padding: "0.4rem 0.8rem",
-                        border: "1px solid #cbd5e1",
-                        borderRadius: "6px",
-                        fontSize: "0.9rem",
-                      }}
+                      className="sentra-input"
+                      style={{ maxWidth: "260px" }}
                     />
 
-                    <select
+                    <StatusDropdown
                       value={statusFilter}
-                      onChange={(e) => setStatusFilter(e.target.value)}
-                      style={{
-                        padding: "0.4rem 0.8rem",
-                        border: "1px solid #cbd5e1",
-                        borderRadius: "6px",
-                        fontSize: "0.9rem",
-                      }}
-                    >
-                      <option value="All">All Statuses</option>
-                      <option value="Pending">Pending</option>
-                      <option value="In Review">In Review</option>
-                      <option value="Resolved">Resolved</option>
-                    </select>
+                      onChange={(val) => setStatusFilter(val)}
+                    />
 
                     <button
                       onClick={fetchData}
@@ -540,10 +793,11 @@ function AdminDashboard() {
               )}
             </div>
           </div>
-        </main>
-      </div>
+        )}
+      </main>
     </div>
-  );
+  </div>
+);
 }
 
 export default AdminDashboard;

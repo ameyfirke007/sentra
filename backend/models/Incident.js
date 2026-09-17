@@ -42,6 +42,17 @@ const incidentSchema = new mongoose.Schema(
       default: "Others",
       index: true,
     },
+    priority: {
+      type: String,
+      enum: ["Low", "Medium", "High", "Critical"],
+      default: "Medium",
+      index: true,
+    },
+    type: {
+      type: String,
+      default: "Security",
+      trim: true,
+    },
     location: {
       type: String,
       required: [true, "Location is required"],
@@ -54,7 +65,7 @@ const incidentSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["Pending", "In Review", "Resolved", "Dismissed"],
+      enum: ["Pending", "Under Review", "In Review", "In Progress", "Resolved", "Dismissed"],
       default: "Pending",
       index: true,
     },

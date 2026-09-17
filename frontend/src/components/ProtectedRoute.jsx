@@ -8,8 +8,17 @@ import { useAuth } from "../context/AuthContext";
  *   allowedRoles – optional array, e.g. ["admin"]. If omitted, any logged-in user is allowed.
  */
 function ProtectedRoute({ children, allowedRoles }) {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const location = useLocation();
+
+  // If AuthContext is still checking /api/auth/me on page load, wait
+  if (loading) {
+    return (
+      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "60vh" }}>
+        <div className="spinner"></div>
+      </div>
+    );
+  }
 
   // Not logged in → go to login, remember where they wanted to go
   if (!user) {
@@ -18,7 +27,12 @@ function ProtectedRoute({ children, allowedRoles }) {
 
   // Logged in but wrong role (e.g. student trying to access /admin-dashboard)
   if (allowedRoles && !allowedRoles.includes(user.role)) {
-    const fallback = user.role === "admin" ? "/admin-dashboard" : "/student-dashboard";
+    const fallback =
+      user.role === "admin"
+        ? "/admin-dashboard"
+        : user.role === "staff"
+        ? "/staff-dashboard"
+        : "/student-dashboard";
     return <Navigate to={fallback} replace />;
   }
 

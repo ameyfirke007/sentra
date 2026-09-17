@@ -1,12 +1,11 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import API from "../services/api";
 import "./ReportIncident.css";
 
 function ReportIncident() {
-  const navigate = useNavigate();
   const [submitted, setSubmitted] = useState(false);
   const [referenceId, setReferenceId] = useState("");
   const [loading, setLoading] = useState(false);
@@ -14,7 +13,10 @@ function ReportIncident() {
 
   const [formData, setFormData] = useState({
     category: "",
+    priority: "Medium",
     location: "",
+    incidentDate: new Date().toISOString().split("T")[0],
+    type: "Security",
     title: "",
     description: "",
     isAnonymous: false,
@@ -42,8 +44,8 @@ function ReportIncident() {
     e.preventDefault();
     setError("");
 
-    if (!formData.category || !formData.location || !formData.title || !formData.description) {
-      setError("Please fill in all required fields.");
+    if (!formData.category || !formData.location || !formData.description) {
+      setError("Please fill in all required fields: Category, Location, and Description.");
       return;
     }
 
@@ -51,10 +53,13 @@ function ReportIncident() {
 
     try {
       const data = new FormData();
-      data.append("title", formData.title.trim());
-      data.append("description", formData.description.trim());
       data.append("category", formData.category);
+      data.append("priority", formData.priority);
       data.append("location", formData.location.trim());
+      data.append("incidentDate", formData.incidentDate);
+      data.append("type", formData.type);
+      data.append("title", formData.title.trim() || `${formData.category} Incident at ${formData.location.trim()}`);
+      data.append("description", formData.description.trim());
       data.append("isAnonymous", formData.isAnonymous);
 
       if (formData.file) {
@@ -68,14 +73,14 @@ function ReportIncident() {
       });
 
       setLoading(false);
-      setReferenceId(res.data.referenceId || "SNT-2026-CONFIRMED");
+      setReferenceId(res.data.referenceId || "SNT-CONFIRMED");
       setSubmitted(true);
     } catch (err) {
       setLoading(false);
       console.error("Submission error:", err);
       const message =
         err.response?.data?.message ||
-        "Failed to submit incident report. Please try again.";
+        "Failed to submit incident report. Please check your connection and try again.";
       setError(message);
     }
   };
@@ -86,7 +91,10 @@ function ReportIncident() {
     setError("");
     setFormData({
       category: "",
+      priority: "Medium",
       location: "",
+      incidentDate: new Date().toISOString().split("T")[0],
+      type: "Security",
       title: "",
       description: "",
       isAnonymous: false,
@@ -108,97 +116,124 @@ function ReportIncident() {
               </svg>
             </div>
             <div>
-              <h2>Report Incident</h2>
-              <p>Fill in the details about the incident. Your safety and confidentiality are guaranteed.</p>
+              <h2>Report an Incident</h2>
+              <p>Submit your report confidentially to campus safety authorities.</p>
             </div>
           </div>
 
-          {error && (
-            <div className="auth-error-banner" style={{ margin: "1.5rem", marginBottom: "0.5rem" }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="10" />
-                <line x1="12" y1="8" x2="12" y2="12" />
-                <line x1="12" y1="16" x2="12.01" y2="16" />
-              </svg>
-              {error}
-            </div>
-          )}
-
           {submitted ? (
-            <div className="success-banner">
-              <div className="success-icon">✓</div>
-              <h3>Incident Report Submitted Successfully</h3>
-              <p>
-                Your unique reference code is <strong>{referenceId}</strong>. You can use this to track real-time progress on your student dashboard.
-              </p>
-              <div style={{ display: "flex", gap: "1rem", justifyContent: "center", marginTop: "1.5rem" }}>
-                <button className="submit-btn" onClick={handleReset} style={{ background: "#4f46e5" }}>
+            <div className="submission-success">
+              <div className="success-badge-icon">✓</div>
+              <h3>Incident Submitted Successfully</h3>
+              <p>Your incident report has been securely registered with campus authorities.</p>
+              
+              <div className="reference-box">
+                <span className="ref-label">Your Unique Reference ID</span>
+                <strong className="ref-code">{referenceId}</strong>
+                <p className="ref-note">Please save this reference ID to track the real-time status of your investigation.</p>
+              </div>
+
+              <div className="success-actions">
+                <Link to="/track" className="submit-btn" style={{ textDecoration: "none", textAlign: "center" }}>
+                  Track Status
+                </Link>
+                <button type="button" onClick={handleReset} className="reset-btn">
                   Submit Another Report
-                </button>
-                <button
-                  className="submit-btn"
-                  onClick={() => navigate("/student-dashboard")}
-                  style={{ background: "#059669" }}
-                >
-                  Go to Dashboard
                 </button>
               </div>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="report-form">
-              <div className="form-row">
+            <form onSubmit={handleSubmit} className="report-form" noValidate>
+              {error && (
+                <div className="auth-error-banner" style={{ margin: "0 0 1rem 0" }}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="12" y1="8" x2="12" y2="12" />
+                    <line x1="12" y1="16" x2="12.01" y2="16" />
+                  </svg>
+                  {error}
+                </div>
+              )}
+
+              {/* 1. Incident Category */}
+              <div className="form-group">
+                <label htmlFor="category">Incident Category *</label>
+                <div className="input-with-icon">
+                  <span className="icon">🏷️</span>
+                  <select
+                    id="category"
+                    name="category"
+                    value={formData.category}
+                    onChange={handleChange}
+                    required
+                    disabled={loading}
+                  >
+                    <option value="">Select a category</option>
+                    <option value="Bullying">Bullying</option>
+                    <option value="Harassment">Harassment</option>
+                    <option value="Safety">Safety Hazard</option>
+                    <option value="Theft">Theft / Property Damage</option>
+                    <option value="Cyberbullying">Cyberbullying</option>
+                    <option value="Academic Misconduct">Academic Misconduct</option>
+                    <option value="Others">Others</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* 2. Priority Level & Incident Type Row */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
                 <div className="form-group">
-                  <label htmlFor="category">Category *</label>
+                  <label htmlFor="priority">Priority Level *</label>
                   <div className="input-with-icon">
-                    <span className="icon">📋</span>
+                    <span className="icon">⚡</span>
                     <select
-                      id="category"
-                      name="category"
-                      value={formData.category}
+                      id="priority"
+                      name="priority"
+                      value={formData.priority}
                       onChange={handleChange}
-                      required
                       disabled={loading}
                     >
-                      <option value="">Select category</option>
-                      <option value="Bullying">Bullying & Cyberbullying</option>
-                      <option value="Harassment">Harassment</option>
-                      <option value="Safety">Campus Safety Hazard</option>
-                      <option value="Theft">Vandalism / Theft</option>
-                      <option value="Cyberbullying">Cyberbullying</option>
-                      <option value="Academic Misconduct">Academic Misconduct</option>
-                      <option value="Others">Others</option>
+                      <option value="Low">Low</option>
+                      <option value="Medium">Medium</option>
+                      <option value="High">High</option>
+                      <option value="Critical">Critical</option>
                     </select>
                   </div>
                 </div>
 
                 <div className="form-group">
-                  <label htmlFor="location">Location *</label>
+                  <label htmlFor="type">Incident Type *</label>
                   <div className="input-with-icon">
-                    <span className="icon">📍</span>
-                    <input
-                      id="location"
-                      name="location"
-                      type="text"
-                      placeholder="Enter location (e.g. Science Block Room 204)"
-                      value={formData.location}
+                    <span className="icon">🛡️</span>
+                    <select
+                      id="type"
+                      name="type"
+                      value={formData.type}
                       onChange={handleChange}
-                      required
                       disabled={loading}
-                    />
+                    >
+                      <option value="Security">Security</option>
+                      <option value="Academic">Academic</option>
+                      <option value="Infrastructure">Infrastructure</option>
+                      <option value="Behavioral">Behavioral</option>
+                      <option value="Harassment">Harassment</option>
+                      <option value="Other">Other</option>
+                    </select>
                   </div>
                 </div>
               </div>
 
+              {/* 3. Location of Occurrence */}
               <div className="form-group">
-                <label htmlFor="title">Title *</label>
+                <label htmlFor="location">Location of Occurrence *</label>
                 <div className="input-with-icon">
-                  <span className="icon">✏️</span>
+                  <span className="icon">📍</span>
                   <input
-                    id="title"
-                    name="title"
                     type="text"
-                    placeholder="Enter a short title describing the event"
-                    value={formData.title}
+                    id="location"
+                    name="location"
+                    placeholder="e.g. Science Block 2nd Floor, Central Library, Cafeteria"
+                    value={formData.location}
                     onChange={handleChange}
                     required
                     disabled={loading}
@@ -206,15 +241,50 @@ function ReportIncident() {
                 </div>
               </div>
 
+              {/* 4. Date of Incident & Title Row */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
+                <div className="form-group">
+                  <label htmlFor="incidentDate">Date of Incident *</label>
+                  <div className="input-with-icon">
+                    <span className="icon">📅</span>
+                    <input
+                      type="date"
+                      id="incidentDate"
+                      name="incidentDate"
+                      value={formData.incidentDate}
+                      onChange={handleChange}
+                      disabled={loading}
+                    />
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="title">Incident Title (Optional)</label>
+                  <div className="input-with-icon">
+                    <span className="icon">📌</span>
+                    <input
+                      type="text"
+                      id="title"
+                      name="title"
+                      placeholder="Brief headline of what happened"
+                      value={formData.title}
+                      onChange={handleChange}
+                      disabled={loading}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 5. Incident Description */}
               <div className="form-group">
-                <label htmlFor="description">Description *</label>
+                <label htmlFor="description">Incident Description *</label>
                 <div className="input-with-icon textarea-wrapper">
                   <span className="icon textarea-icon">📝</span>
                   <textarea
                     id="description"
                     name="description"
                     rows="4"
-                    placeholder="Describe the incident in detail (date, time, individuals involved, evidence)..."
+                    placeholder="Describe the incident in detail (date, time, individuals involved, what happened)..."
                     value={formData.description}
                     onChange={handleChange}
                     required
@@ -223,6 +293,7 @@ function ReportIncident() {
                 </div>
               </div>
 
+              {/* 6. Anonymous Toggle */}
               <div className="form-checkbox-group">
                 <label className="checkbox-label">
                   <input
@@ -234,11 +305,12 @@ function ReportIncident() {
                   />
                   <span>Submit Anonymously</span>
                 </label>
-                <span className="info-tooltip" title="Your identity will not be attached to this report">ⓘ</span>
+                <span className="info-tooltip" title="Your personal identity will be stripped from staff/admin views">ⓘ</span>
               </div>
 
+              {/* 7. Optional Media/File Upload */}
               <div className="form-group">
-                <label htmlFor="file">Attach File (Optional)</label>
+                <label htmlFor="file">Optional Media / Evidence Upload (Images or PDF, max 10MB)</label>
                 <input
                   id="file"
                   name="file"
@@ -251,7 +323,7 @@ function ReportIncident() {
 
               <div className="form-actions">
                 <button type="submit" className="submit-btn" disabled={loading}>
-                  {loading ? "Submitting Report..." : "Submit Report"}
+                  {loading ? "Submitting Report..." : "Submit Incident Report"}
                 </button>
               </div>
             </form>
