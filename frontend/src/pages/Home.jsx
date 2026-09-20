@@ -50,17 +50,25 @@ function Home() {
     }
   }
 
+  const normalizeStatus = (status) => {
+    if (status === "In Review" || status === "Under Review" || status === "In Progress") {
+      return "In Review";
+    }
+    if (status === "Resolved" || status === "Dismissed") {
+      return "Resolved";
+    }
+    return "Pending";
+  };
+
   const getTimelineStep = (status) => {
-    switch (status) {
+    const norm = normalizeStatus(status);
+    switch (norm) {
       case "Pending":
         return 1;
-      case "Under Review":
       case "In Review":
         return 2;
-      case "In Progress":
-        return 3;
       case "Resolved":
-        return 4;
+        return 3;
       default:
         return 1;
     }
@@ -230,7 +238,7 @@ function Home() {
           <div className="step-card">
             <div className="step-number">06</div>
             <h4>Staff Updates Status</h4>
-            <p>Handlers update progress from Pending to Under Review, In Progress, and Resolved.</p>
+            <p>Handlers update progress from Pending to In Review, and Resolved.</p>
           </div>
 
           <div className="step-card">
@@ -290,7 +298,7 @@ function Home() {
               {/* Stepper */}
               <div style={{ background: "#f8fafc", padding: "1.2rem", borderRadius: "8px", marginBottom: "1.2rem" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", position: "relative", textAlign: "center" }}>
-                  {["Pending", "Under Review", "In Progress", "Resolved"].map((stepName, idx) => {
+                  {["Pending", "In Review", "Resolved"].map((stepName, idx) => {
                     const currentStep = getTimelineStep(trackResult.status);
                     const isPassed = currentStep >= idx + 1;
                     return (
@@ -346,11 +354,21 @@ function Home() {
                       borderRadius: "4px",
                       fontWeight: 700,
                       fontSize: "12px",
-                      background: trackResult.status === "Resolved" ? "#dcfce7" : "#e0e7ff",
-                      color: trackResult.status === "Resolved" ? "#15803d" : "#3730a3",
+                      background:
+                        normalizeStatus(trackResult.status) === "Resolved"
+                          ? "#dcfce7"
+                          : normalizeStatus(trackResult.status) === "In Review"
+                          ? "#e0e7ff"
+                          : "#fef3c7",
+                      color:
+                        normalizeStatus(trackResult.status) === "Resolved"
+                          ? "#15803d"
+                          : normalizeStatus(trackResult.status) === "In Review"
+                          ? "#3730a3"
+                          : "#92400e",
                     }}
                   >
-                    {trackResult.status}
+                    {normalizeStatus(trackResult.status)}
                   </span>
                 </div>
                 <div>

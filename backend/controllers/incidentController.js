@@ -24,6 +24,19 @@ const generateReferenceId = async () => {
   return referenceId || `SNT-${year}-${Date.now().toString().slice(-5)}`;
 };
 
+/**
+ * Normalizes any status to strictly: "Pending", "In Review", or "Resolved" ONLY.
+ */
+const normalizeStatus = (status) => {
+  if (status === "Under Review" || status === "In Progress" || status === "In Review") {
+    return "In Review";
+  }
+  if (status === "Resolved" || status === "Dismissed") {
+    return "Resolved";
+  }
+  return "Pending";
+};
+
 // ==========================================
 // 1. CREATE INCIDENT (Student / Staff)
 // ==========================================
@@ -68,15 +81,49 @@ const createIncident = async (req, res) => {
 
     const referenceId = await generateReferenceId();
 
-    // Process file attachment if uploaded
+    // Process evidence attachments if uploaded
     const attachments = [];
+    const allUploadedFiles = [];
+
+    if (req.files) {
+      if (Array.isArray(req.files)) {
+        allUploadedFiles.push(...req.files);
+      } else if (typeof req.files === "object") {
+        if (req.files.files && Array.isArray(req.files.files)) {
+          allUploadedFiles.push(...req.files.files);
+        }
+        if (req.files.file && Array.isArray(req.files.file)) {
+          allUploadedFiles.push(...req.files.file);
+        }
+      }
+    }
     if (req.file) {
+      allUploadedFiles.push(req.file);
+    }
+
+    if (allUploadedFiles.length > 3) {
+      return res.status(400).json({
+        message: "You can upload a maximum of 3 evidence files.",
+      });
+    }
+
+    const totalCombinedSize = allUploadedFiles.reduce(
+      (sum, f) => sum + (f.size || 0),
+      0
+    );
+    if (totalCombinedSize > 30 * 1024 * 1024) {
+      return res.status(400).json({
+        message: "Total upload size exceeds 30 MB.",
+      });
+    }
+
+    for (const file of allUploadedFiles) {
       attachments.push({
-        filename: req.file.filename,
-        originalName: req.file.originalname,
-        mimeType: req.file.mimetype,
-        size: req.file.size,
-        path: `/uploads/${req.file.filename}`,
+        filename: file.filename,
+        originalName: file.originalname,
+        mimeType: file.mimetype,
+        size: file.size,
+        path: `/uploads/${file.filename}`,
         uploadedAt: new Date(),
       });
     }
@@ -165,9 +212,14 @@ const getMyIncidents = async (req, res) => {
       .sort({ createdAt: -1 })
       .lean();
 
+    const normalizedIncidents = incidents.map((inc) => ({
+      ...inc,
+      status: normalizeStatus(inc.status),
+    }));
+
     res.status(200).json({
-      count: incidents.length,
-      incidents,
+      count: normalizedIncidents.length,
+      incidents: normalizedIncidents,
     });
   } catch (error) {
     console.error("Error fetching user incidents:", error);
@@ -200,6 +252,14 @@ const trackIncidentByReferenceId = async (req, res) => {
       });
     }
 
+    incident.status = normalizeStatus(incident.status);
+    if (incident.statusHistory && Array.isArray(incident.statusHistory)) {
+      incident.statusHistory = incident.statusHistory.map((h) => ({
+        ...h,
+        status: normalizeStatus(h.status),
+      }));
+    }
+
     res.status(200).json({
       incident,
     });
@@ -220,8 +280,10 @@ const getAllIncidentsAdmin = async (req, res) => {
     const filter = {};
 
     if (status && status !== "All") {
-      if (status === "Under Review") {
-        filter.status = { $in: ["Under Review", "In Review"] };
+      if (status === "In Review" || status === "Under Review" || status === "In Progress") {
+        filter.status = { $in: ["In Review", "Under Review", "In Progress"] };
+      } else if (status === "Resolved" || status === "Dismissed") {
+        filter.status = { $in: ["Resolved", "Dismissed"] };
       } else {
         filter.status = status;
       }
@@ -249,11 +311,13 @@ const getAllIncidentsAdmin = async (req, res) => {
       .sort({ createdAt: -1 })
       .lean();
 
-    // Zero-Leakage Privacy Sanitizer
+    // Zero-Leakage Privacy Sanitizer with Strict Status Normalization
     const sanitizedIncidents = rawIncidents.map((inc) => {
+      const cleanStatus = normalizeStatus(inc.status);
       if (inc.isAnonymous) {
         return {
           ...inc,
+          status: cleanStatus,
           reporter: undefined,
           reporterName: "Anonymous Reporter",
           submittedBy: "Anonymous",
@@ -261,6 +325,7 @@ const getAllIncidentsAdmin = async (req, res) => {
       }
       return {
         ...inc,
+        status: cleanStatus,
         submittedBy: inc.reporterName || (inc.reporter?.name || "Student"),
       };
     });
@@ -285,7 +350,7 @@ const updateIncidentStatus = async (req, res) => {
     const { id } = req.params;
     const { status, comment } = req.body;
 
-    const validStatuses = ["Pending", "Under Review", "In Review", "In Progress", "Resolved", "Dismissed"];
+    const validStatuses = ["Pending", "In Review", "Resolved"];
 
     if (!validStatuses.includes(status)) {
       return res.status(400).json({
@@ -353,9 +418,9 @@ const assignIncident = async (req, res) => {
 
     incident.assignedTo = assignedTo.trim();
     if (incident.status === "Pending") {
-      incident.status = "In Progress";
+      incident.status = "In Review";
       incident.statusHistory.push({
-        status: "In Progress",
+        status: "In Review",
         changedBy: req.user.userId,
         changedAt: new Date(),
         comment: `Assigned to ${assignedTo.trim()}`,
@@ -369,7 +434,7 @@ const assignIncident = async (req, res) => {
       await Notification.create({
         recipient: incident.reporter,
         title: `Investigation Assigned for #${incident.referenceId}`,
-        message: `Your report has been assigned to "${assignedTo.trim()}" and is currently In Progress.`,
+        message: `Your report has been assigned to "${assignedTo.trim()}" and is currently In Review.`,
         referenceId: incident.referenceId,
         type: "assignment",
       });
@@ -454,10 +519,12 @@ const getAdminStats = async (req, res) => {
   try {
     const total = await Incident.countDocuments();
     const pending = await Incident.countDocuments({ status: "Pending" });
-    const underReview = await Incident.countDocuments({ status: { $in: ["Under Review", "In Review"] } });
-    const inProgress = await Incident.countDocuments({ status: "In Progress" });
-    const resolved = await Incident.countDocuments({ status: "Resolved" });
-    const dismissed = await Incident.countDocuments({ status: "Dismissed" });
+    const inReview = await Incident.countDocuments({
+      status: { $in: ["In Review", "Under Review", "In Progress"] },
+    });
+    const resolved = await Incident.countDocuments({
+      status: { $in: ["Resolved", "Dismissed"] },
+    });
 
     // Category aggregation
     const categoryStats = await Incident.aggregate([
@@ -502,7 +569,7 @@ const getAdminStats = async (req, res) => {
     const intakeVsCleared = {
       intake: total,
       cleared: resolved,
-      inProgress: pending + underReview + inProgress,
+      inProgress: inReview,
     };
 
     // Campus Safety Officers List
@@ -530,14 +597,18 @@ const getAdminStats = async (req, res) => {
       stats: {
         total,
         pending,
-        underReview,
-        inReview: underReview,
-        inProgress,
+        underReview: inReview,
+        inReview,
+        inProgress: inReview,
         resolved,
-        dismissed,
+        dismissed: 0,
         categories,
         reportsByDay,
-        intakeVsCleared,
+        intakeVsCleared: {
+          intake: total,
+          cleared: resolved,
+          inProgress: inReview,
+        },
         officers: officersWithAssignments,
       },
     });

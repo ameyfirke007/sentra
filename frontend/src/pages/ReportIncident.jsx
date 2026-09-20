@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import API from "../services/api";
+import EvidenceUpload from "../components/EvidenceUpload";
 import "./ReportIncident.css";
 
 function ReportIncident() {
@@ -10,6 +11,7 @@ function ReportIncident() {
   const [referenceId, setReferenceId] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [evidenceFiles, setEvidenceFiles] = useState([]);
 
   const [formData, setFormData] = useState({
     category: "",
@@ -20,7 +22,6 @@ function ReportIncident() {
     title: "",
     description: "",
     isAnonymous: false,
-    file: null,
   });
 
   const handleChange = (e) => {
@@ -29,15 +30,6 @@ function ReportIncident() {
       ...formData,
       [name]: type === "checkbox" ? checked : value,
     });
-  };
-
-  const handleFileChange = (e) => {
-    if (e.target.files && e.target.files[0]) {
-      setFormData({
-        ...formData,
-        file: e.target.files[0],
-      });
-    }
   };
 
   const handleSubmit = async (e) => {
@@ -62,8 +54,12 @@ function ReportIncident() {
       data.append("description", formData.description.trim());
       data.append("isAnonymous", formData.isAnonymous);
 
-      if (formData.file) {
-        data.append("file", formData.file);
+      if (evidenceFiles && evidenceFiles.length > 0) {
+        evidenceFiles.forEach((file) => {
+          data.append("files", file);
+        });
+        // Also append single file for backwards compatibility
+        data.append("file", evidenceFiles[0]);
       }
 
       const res = await API.post("/incidents", data, {
@@ -89,6 +85,7 @@ function ReportIncident() {
     setSubmitted(false);
     setReferenceId("");
     setError("");
+    setEvidenceFiles([]);
     setFormData({
       category: "",
       priority: "Medium",
@@ -98,7 +95,6 @@ function ReportIncident() {
       title: "",
       description: "",
       isAnonymous: false,
-      file: null,
     });
   };
 
@@ -308,18 +304,12 @@ function ReportIncident() {
                 <span className="info-tooltip" title="Your personal identity will be stripped from staff/admin views">ⓘ</span>
               </div>
 
-              {/* 7. Optional Media/File Upload */}
-              <div className="form-group">
-                <label htmlFor="file">Optional Media / Evidence Upload (Images or PDF, max 10MB)</label>
-                <input
-                  id="file"
-                  name="file"
-                  type="file"
-                  className="file-input"
-                  onChange={handleFileChange}
-                  disabled={loading}
-                />
-              </div>
+              {/* 7. Media / Evidence Upload */}
+              <EvidenceUpload
+                files={evidenceFiles}
+                setFiles={setEvidenceFiles}
+                disabled={loading}
+              />
 
               <div className="form-actions">
                 <button type="submit" className="submit-btn" disabled={loading}>

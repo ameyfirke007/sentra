@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import Sidebar from "../components/sidebar";
 import DashboardNavbar from "../components/DashboardNavbar";
 import StatusDropdown from "../components/StatusDropdown";
+import EvidenceUpload from "../components/EvidenceUpload";
 import { useAuth } from "../context/AuthContext";
 import API from "../services/api";
 import "../App.css";
@@ -49,8 +50,8 @@ function StudentDashboard() {
     title: "",
     description: "",
     isAnonymous: false,
-    file: null,
   });
+  const [evidenceFiles, setEvidenceFiles] = useState([]);
   const [submittingReport, setSubmittingReport] = useState(false);
   const [reportSubmitError, setReportSubmitError] = useState("");
   const [reportSubmitSuccess, setReportSubmitSuccess] = useState(null);
@@ -79,14 +80,21 @@ function StudentDashboard() {
     fetchMyReports();
   }, [fetchMyReports]);
 
-  // Compute live dynamic statistics from backend data (matching Image 2)
+  const normalizeStatus = (status) => {
+    if (status === "In Review" || status === "Under Review" || status === "In Progress") {
+      return "In Review";
+    }
+    if (status === "Resolved" || status === "Dismissed") {
+      return "Resolved";
+    }
+    return "Pending";
+  };
+
+  // Compute live dynamic statistics from backend data (strictly 3 statuses: Pending, In Review, Resolved)
   const totalCount = reports.length;
-  const pendingCount = reports.filter((r) => r.status === "Pending").length;
-  const underReviewCount = reports.filter(
-    (r) => r.status === "Under Review" || r.status === "In Review"
-  ).length;
-  const inProgressCount = reports.filter((r) => r.status === "In Progress").length;
-  const resolvedCount = reports.filter((r) => r.status === "Resolved").length;
+  const pendingCount = reports.filter((r) => normalizeStatus(r.status) === "Pending").length;
+  const inReviewCount = reports.filter((r) => normalizeStatus(r.status) === "In Review").length;
+  const resolvedCount = reports.filter((r) => normalizeStatus(r.status) === "Resolved").length;
 
   // Handle Profile Update in the side bar
   const handleProfileSubmit = async (e) => {
@@ -139,15 +147,6 @@ function StudentDashboard() {
     });
   };
 
-  const handleReportFileChange = (e) => {
-    if (e.target.files && e.target.files[0]) {
-      setReportFormData({
-        ...reportFormData,
-        file: e.target.files[0],
-      });
-    }
-  };
-
   // Submit Report Incident from inside the dashboard
   const handleReportSubmit = async (e) => {
     e.preventDefault();
@@ -175,8 +174,11 @@ function StudentDashboard() {
       data.append("description", reportFormData.description.trim());
       data.append("isAnonymous", reportFormData.isAnonymous);
 
-      if (reportFormData.file) {
-        data.append("file", reportFormData.file);
+      if (evidenceFiles && evidenceFiles.length > 0) {
+        evidenceFiles.forEach((file) => {
+          data.append("files", file);
+        });
+        data.append("file", evidenceFiles[0]);
       }
 
       const res = await API.post("/incidents", data, {
@@ -193,6 +195,7 @@ function StudentDashboard() {
       fetchMyReports();
 
       // Reset form
+      setEvidenceFiles([]);
       setReportFormData({
         category: "",
         priority: "Medium",
@@ -202,7 +205,6 @@ function StudentDashboard() {
         title: "",
         description: "",
         isAnonymous: false,
-        file: null,
       });
     } catch (err) {
       setSubmittingReport(false);
@@ -213,14 +215,12 @@ function StudentDashboard() {
   };
 
   const getPillBadgeClass = (status) => {
-    switch (status) {
+    const norm = normalizeStatus(status);
+    switch (norm) {
       case "Pending":
         return "pill-badge pending";
-      case "Under Review":
       case "In Review":
         return "pill-badge review";
-      case "In Progress":
-        return "pill-badge progress";
       case "Resolved":
         return "pill-badge resolved";
       default:
@@ -249,7 +249,8 @@ function StudentDashboard() {
 
   // Filtered reports for My Reports view
   const filteredReports = reports.filter((r) => {
-    const matchesStatus = statusFilter === "All" || r.status === statusFilter;
+    const cleanStatus = normalizeStatus(r.status);
+    const matchesStatus = statusFilter === "All" || cleanStatus === statusFilter;
     const matchesSearch =
       r.referenceId?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       r.category?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -341,7 +342,7 @@ function StudentDashboard() {
                     </div>
                     <span className="student-card-label blue">In Review</span>
                   </div>
-                  <h2 className="student-card-value blue">{underReviewCount + inProgressCount}</h2>
+                  <h2 className="student-card-value blue">{inReviewCount}</h2>
                 </div>
 
                 {/* Card 4: Resolved (Green Pastel) */}
@@ -434,7 +435,7 @@ function StudentDashboard() {
                             </td>
                             <td>
                               <span className={getPillBadgeClass(report.status)}>
-                                {report.status}
+                                {normalizeStatus(report.status)}
                               </span>
                             </td>
                             <td style={{ color: "#64748b" }}>
@@ -442,7 +443,7 @@ function StudentDashboard() {
                             </td>
                           </tr>
                         ))}
-                        {reports.filter((r) => recentStatusFilter === "All" || r.status === recentStatusFilter).length === 0 && (
+                        {reports.filter((r) => recentStatusFilter === "All" || normalizeStatus(r.status) === recentStatusFilter).length === 0 && (
                           <tr>
                             <td colSpan="4" style={{ textAlign: "center", padding: "28px", color: "#64748b", fontSize: "13px" }}>
                               No recent reports found with status "{recentStatusFilter}".
@@ -664,17 +665,12 @@ function StudentDashboard() {
                     </label>
                   </div>
 
-                  <div className="form-group" style={{ marginBottom: "24px" }}>
-                    <label style={{ fontSize: "13px", fontWeight: 600, color: "#334155", display: "block", marginBottom: "6px" }}>
-                      Optional Media / Evidence Upload
-                    </label>
-                    <input
-                      type="file"
-                      onChange={handleReportFileChange}
-                      disabled={submittingReport}
-                      style={{ fontSize: "13px" }}
-                    />
-                  </div>
+                  {/* Media / Evidence Upload */}
+                  <EvidenceUpload
+                    files={evidenceFiles}
+                    setFiles={setEvidenceFiles}
+                    disabled={submittingReport}
+                  />
 
                   <button
                     type="submit"
@@ -794,7 +790,7 @@ function StudentDashboard() {
                           </td>
                           <td>
                             <span className={getPillBadgeClass(report.status)}>
-                              {report.status}
+                              {normalizeStatus(report.status)}
                             </span>
                           </td>
                           <td style={{ color: "#64748b" }}>
@@ -1075,7 +1071,7 @@ function StudentDashboard() {
                 <div>
                   <span className="detail-label">Status</span>
                   <span className={getPillBadgeClass(selectedReport.status)}>
-                    {selectedReport.status}
+                    {normalizeStatus(selectedReport.status)}
                   </span>
                 </div>
                 <div>

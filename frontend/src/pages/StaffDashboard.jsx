@@ -19,8 +19,6 @@ function StaffDashboard() {
   const [stats, setStats] = useState({
     total: 0,
     pending: 0,
-    underReview: 0,
-    inProgress: 0,
     resolved: 0,
     reportsByDay: [],
     intakeVsCleared: { intake: 0, cleared: 0, inProgress: 0 },
@@ -97,7 +95,7 @@ function StaffDashboard() {
         setSelectedIncident((prev) => ({
           ...prev,
           assignedTo: officerName,
-          status: "In Progress",
+          status: "In Review",
         }));
       }
     } catch (err) {
@@ -113,14 +111,22 @@ function StaffDashboard() {
     navigate("/", { replace: true });
   };
 
+  const normalizeStatus = (status) => {
+    if (status === "In Review" || status === "Under Review" || status === "In Progress") {
+      return "In Review";
+    }
+    if (status === "Resolved" || status === "Dismissed") {
+      return "Resolved";
+    }
+    return "Pending";
+  };
+
   const getStatusColor = (status) => {
-    switch (status) {
+    const norm = normalizeStatus(status);
+    switch (norm) {
       case "Pending":
         return "pending";
-      case "Under Review":
       case "In Review":
-        return "review";
-      case "In Progress":
         return "review";
       case "Resolved":
         return "resolved";
@@ -196,20 +202,8 @@ function StaffDashboard() {
                 </svg>
               </div>
               <div className="stat-info">
-                <span className="stat-label">Under Review</span>
-                <h3 className="stat-value">{stats.underReview}</h3>
-              </div>
-            </div>
-
-            <div className="stat-card" style={{ borderLeft: "4px solid #f97316" }}>
-              <div className="stat-icon-wrapper" style={{ background: "#ffedd5", color: "#ea580c" }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                </svg>
-              </div>
-              <div className="stat-info">
-                <span className="stat-label">In Progress</span>
-                <h3 className="stat-value">{stats.inProgress}</h3>
+                <span className="stat-label">In Review</span>
+                <h3 className="stat-value">{stats.inReview || (stats.underReview || 0) + (stats.inProgress || 0)}</h3>
               </div>
             </div>
 
@@ -460,7 +454,7 @@ function StaffDashboard() {
                           <td>{d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</td>
                           <td>
                             <span className={`status-badge ${getStatusColor(inc.status)}`}>
-                              {inc.status}
+                              {normalizeStatus(inc.status)}
                             </span>
                           </td>
                           <td>
@@ -521,7 +515,7 @@ function StaffDashboard() {
 
                               {/* Update Status Dropdown (Requirement 36) */}
                               <select
-                                value={inc.status}
+                                value={normalizeStatus(inc.status)}
                                 onChange={(e) => handleUpdateStatus(inc._id, e.target.value)}
                                 style={{
                                   padding: "3px 6px",
@@ -532,8 +526,7 @@ function StaffDashboard() {
                                 }}
                               >
                                 <option value="Pending">Pending</option>
-                                <option value="Under Review">Under Review</option>
-                                <option value="In Progress">In Progress</option>
+                                <option value="In Review">In Review</option>
                                 <option value="Resolved">Resolved</option>
                               </select>
                             </div>
@@ -654,15 +647,15 @@ function StaffDashboard() {
                   Change Incident Status:
                 </span>
                 <div style={{ display: "flex", gap: "8px" }}>
-                  {["Pending", "Under Review", "In Progress", "Resolved"].map((st) => (
+                  {["Pending", "In Review", "Resolved"].map((st) => (
                     <button
                       key={st}
-                      className={`btn-action ${selectedIncident.status === st ? "active" : ""}`}
+                      className={`btn-action ${normalizeStatus(selectedIncident.status) === st ? "active" : ""}`}
                       onClick={() => handleUpdateStatus(selectedIncident._id, st)}
                       disabled={actionLoading}
                       style={{
-                        background: selectedIncident.status === st ? "#2563eb" : "white",
-                        color: selectedIncident.status === st ? "white" : "#1e293b",
+                        background: normalizeStatus(selectedIncident.status) === st ? "#2563eb" : "white",
+                        color: normalizeStatus(selectedIncident.status) === st ? "white" : "#1e293b",
                         fontSize: "12px",
                         padding: "4px 10px",
                       }}

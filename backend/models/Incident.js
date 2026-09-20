@@ -65,7 +65,7 @@ const incidentSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["Pending", "Under Review", "In Review", "In Progress", "Resolved", "Dismissed"],
+      enum: ["Pending", "In Review", "Resolved"],
       default: "Pending",
       index: true,
     },

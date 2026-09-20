@@ -4,9 +4,7 @@ import "./StatusDropdown.css";
 const STATUS_OPTIONS = [
   "All Statuses",
   "Pending",
-  "Under Review",
   "In Review",
-  "In Progress",
   "Resolved",
 ];
 

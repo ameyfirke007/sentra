@@ -20,22 +20,26 @@ const storage = multer.diskStorage({
   },
 });
 
-// File Filter (MIME Type Whitelist)
+// File Filter (Strict Whitelist: MP3, PNG, JPG, JPEG only)
 const fileFilter = (req, file, cb) => {
   const allowedMimeTypes = [
     "image/jpeg",
     "image/png",
-    "image/webp",
-    "image/gif",
-    "application/pdf",
+    "audio/mpeg",
+    "audio/mp3",
   ];
+  const allowedExtensions = [".jpg", ".jpeg", ".png", ".mp3"];
+  const ext = path.extname(file.originalname || "").toLowerCase();
 
-  if (allowedMimeTypes.includes(file.mimetype)) {
+  const mimeMatch = allowedMimeTypes.includes(file.mimetype);
+  const extMatch = allowedExtensions.includes(ext);
+
+  if (mimeMatch || extMatch) {
     cb(null, true);
   } else {
     cb(
       new Error(
-        "Invalid file type. Only JPEG, PNG, WEBP, GIF, and PDF files are allowed."
+        "Invalid file type. Only MP3, PNG, JPG and JPEG files are allowed."
       ),
       false
     );
@@ -45,9 +49,46 @@ const fileFilter = (req, file, cb) => {
 const upload = multer({
   storage: storage,
   limits: {
-    fileSize: 10 * 1024 * 1024, // 10 MB limit
+    fileSize: 10 * 1024 * 1024, // 10 MB per file
+    files: 3, // Maximum 3 files
   },
   fileFilter: fileFilter,
 });
 
-module.exports = upload;
+/**
+ * Middleware wrapper to handle multi-file uploads ("files" and "file")
+ * and format errors cleanly to match requirements.
+ */
+const uploadEvidence = (req, res, next) => {
+  const uploadHandler = upload.fields([
+    { name: "files", maxCount: 3 },
+    { name: "file", maxCount: 1 },
+  ]);
+
+  uploadHandler(req, res, function (err) {
+    if (err instanceof multer.MulterError) {
+      if (err.code === "LIMIT_FILE_SIZE") {
+        return res.status(400).json({
+          message: "File is too large. Maximum size is 10 MB.",
+        });
+      }
+      if (
+        err.code === "LIMIT_FILE_COUNT" ||
+        err.code === "LIMIT_UNEXPECTED_FILE"
+      ) {
+        return res.status(400).json({
+          message: "You can upload a maximum of 3 evidence files.",
+        });
+      }
+      return res.status(400).json({ message: err.message });
+    } else if (err) {
+      return res.status(400).json({ message: err.message });
+    }
+    next();
+  });
+};
+
+module.exports = {
+  upload,
+  uploadEvidence,
+};

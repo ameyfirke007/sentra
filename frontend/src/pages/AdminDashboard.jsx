@@ -208,8 +208,19 @@ function AdminDashboard() {
     }
   };
 
+  const normalizeStatus = (status) => {
+    if (status === "In Review" || status === "Under Review" || status === "In Progress") {
+      return "In Review";
+    }
+    if (status === "Resolved" || status === "Dismissed") {
+      return "Resolved";
+    }
+    return "Pending";
+  };
+
   const getStatusColor = (status) => {
-    switch (status) {
+    const norm = normalizeStatus(status);
+    switch (norm) {
       case "Pending":
         return "pending";
       case "In Review":
@@ -583,7 +594,7 @@ function AdminDashboard() {
                             <td>{incident.category}</td>
                             <td>
                               <span className={`status-badge ${getStatusColor(incident.status)}`}>
-                                {incident.status}
+                                {normalizeStatus(incident.status)}
                               </span>
                             </td>
                             <td>
@@ -680,7 +691,7 @@ function AdminDashboard() {
                     <p>
                       <strong>Current Status:</strong>{" "}
                       <span className={`status-badge ${getStatusColor(selectedIncident.status)}`}>
-                        {selectedIncident.status}
+                        {normalizeStatus(selectedIncident.status)}
                       </span>
                     </p>
                     <p><strong>Assigned To:</strong> {selectedIncident.assignedTo || "Unassigned"}</p>

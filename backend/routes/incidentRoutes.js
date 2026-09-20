@@ -12,14 +12,14 @@ const {
 
 const authMiddleware = require("../middleware/authMiddleware");
 const roleMiddleware = require("../middleware/roleMiddleware");
-const upload = require("../middleware/uploadMiddleware");
+const { uploadEvidence } = require("../middleware/uploadMiddleware");
 
 const router = express.Router();
 
 // ==========================================
 // STUDENT & STAFF USER ENDPOINTS
 // ==========================================
-router.post("/", authMiddleware, upload.single("file"), createIncident);
+router.post("/", authMiddleware, uploadEvidence, createIncident);
 router.get("/my", authMiddleware, getMyIncidents);
 router.get("/track/:refId", trackIncidentByReferenceId);
 

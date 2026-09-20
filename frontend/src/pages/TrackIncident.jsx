@@ -35,23 +35,32 @@ function TrackIncident() {
     }
   };
 
+  const normalizeStatus = (status) => {
+    if (status === "In Review" || status === "Under Review" || status === "In Progress") {
+      return "In Review";
+    }
+    if (status === "Resolved" || status === "Dismissed") {
+      return "Resolved";
+    }
+    return "Pending";
+  };
+
   const getStatusStep = (status) => {
-    switch (status) {
+    const norm = normalizeStatus(status);
+    switch (norm) {
       case "Pending":
         return 1;
-      case "Under Review":
       case "In Review":
         return 2;
-      case "In Progress":
-        return 3;
       case "Resolved":
-        return 4;
+        return 3;
       default:
         return 1;
     }
   };
 
-  const step = incident ? getStatusStep(incident.status) : 0;
+  const cleanStatus = incident ? normalizeStatus(incident.status) : "Pending";
+  const step = incident ? getStatusStep(cleanStatus) : 0;
 
   return (
     <div className="home-page">
@@ -119,7 +128,7 @@ function TrackIncident() {
               <div style={{ margin: "1.5rem 0 2rem", background: "#f8fafc", padding: "1.5rem", borderRadius: "10px", border: "1px solid #e2e8f0" }}>
                 <h4 style={{ marginBottom: "1.2rem", color: "#1e293b" }}>Status Timeline</h4>
                 <div style={{ display: "flex", justifyContent: "space-between", position: "relative" }}>
-                  {["Pending", "Under Review", "In Progress", "Resolved"].map((stepName, idx) => {
+                  {["Pending", "In Review", "Resolved"].map((stepName, idx) => {
                     const isPassed = step >= idx + 1;
                     return (
                       <div key={stepName} style={{ flex: 1, position: "relative", textAlign: "center" }}>
@@ -155,14 +164,14 @@ function TrackIncident() {
                   <h3 style={{ margin: 0, color: "#1e293b" }}>{incident.title}</h3>
                   <span
                     className={`status-badge ${
-                      incident.status === "Resolved"
+                      cleanStatus === "Resolved"
                         ? "resolved"
-                        : incident.status === "In Review" || incident.status === "Under Review" || incident.status === "In Progress"
+                        : cleanStatus === "In Review"
                         ? "review"
                         : "pending"
                     }`}
                   >
-                    {incident.status}
+                    {cleanStatus}
                   </span>
                 </div>
 
