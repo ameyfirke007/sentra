@@ -484,15 +484,7 @@ function StaffDashboard() {
                               </div>
                             ) : (
                               <button
-                                style={{
-                                  background: "none",
-                                  border: "1px dashed #cbd5e1",
-                                  padding: "3px 8px",
-                                  borderRadius: "4px",
-                                  fontSize: "12px",
-                                  cursor: "pointer",
-                                  color: inc.assignedTo && inc.assignedTo !== "Unassigned" ? "#1e3a8a" : "#64748b",
-                                }}
+                                className={`assign-chip ${inc.assignedTo && inc.assignedTo !== "Unassigned" ? "assigned" : ""}`}
                                 onClick={() => {
                                   setAssignIncidentId(inc._id);
                                   setAssignee(inc.assignedTo !== "Unassigned" ? inc.assignedTo : "");
@@ -503,7 +495,7 @@ function StaffDashboard() {
                             )}
                           </td>
                           <td>
-                            <div style={{ display: "flex", gap: "6px" }}>
+                            <div className="incident-actions-cell">
                               {/* Preview Action (Requirement 35) */}
                               <button
                                 className="btn-action"
@@ -515,15 +507,9 @@ function StaffDashboard() {
 
                               {/* Update Status Dropdown (Requirement 36) */}
                               <select
+                                className="incident-status-select"
                                 value={normalizeStatus(inc.status)}
                                 onChange={(e) => handleUpdateStatus(inc._id, e.target.value)}
-                                style={{
-                                  padding: "3px 6px",
-                                  fontSize: "12px",
-                                  border: "1px solid #cbd5e1",
-                                  borderRadius: "4px",
-                                  background: "white",
-                                }}
                               >
                                 <option value="Pending">Pending</option>
                                 <option value="In Review">In Review</option>
