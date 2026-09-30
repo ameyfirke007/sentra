@@ -180,6 +180,9 @@ function Sidebar({
             <Link
               to="/staff-dashboard"
               className={`nav-item ${location.pathname === "/staff-dashboard" ? "active" : ""}`}
+              onClick={() => {
+                if (window.innerWidth < 1024 && onClose) onClose();
+              }}
             >
               <span className="nav-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -193,6 +196,9 @@ function Sidebar({
             <Link
               to="/report-incident"
               className={`nav-item ${location.pathname === "/report-incident" ? "active" : ""}`}
+              onClick={() => {
+                if (window.innerWidth < 1024 && onClose) onClose();
+              }}
             >
               <span className="nav-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -206,6 +212,9 @@ function Sidebar({
             <Link
               to="/awareness"
               className={`nav-item ${location.pathname === "/awareness" ? "active" : ""}`}
+              onClick={() => {
+                if (window.innerWidth < 1024 && onClose) onClose();
+              }}
             >
               <span className="nav-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -213,7 +222,7 @@ function Sidebar({
                   <path d="M20 5.5C20 4.67 19.33 4 18.5 4H14C12.9 4 12 4.9 12 6V20C12 18.9 12.9 18 14 18H18.5C19.33 18 20 17.33 20 16.5V5.5Z" />
                 </svg>
               </span>
-              <span>Campus Awareness</span>
+              <span>Awareness Hub</span>
             </Link>
 
             <a
@@ -221,6 +230,7 @@ function Sidebar({
               className="nav-item"
               onClick={(e) => {
                 e.preventDefault();
+                if (window.innerWidth < 1024 && onClose) onClose();
                 document.getElementById("incident-center")?.scrollIntoView({ behavior: "smooth" });
               }}
             >
@@ -240,6 +250,9 @@ function Sidebar({
             <Link
               to="/admin-dashboard"
               className={`nav-item ${location.pathname === "/admin-dashboard" ? "active" : ""}`}
+              onClick={() => {
+                if (window.innerWidth < 1024 && onClose) onClose();
+              }}
             >
               <span className="nav-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -252,6 +265,9 @@ function Sidebar({
             <Link
               to="/awareness"
               className={`nav-item ${location.pathname === "/awareness" ? "active" : ""}`}
+              onClick={() => {
+                if (window.innerWidth < 1024 && onClose) onClose();
+              }}
             >
               <span className="nav-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
