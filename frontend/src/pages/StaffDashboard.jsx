@@ -22,6 +22,7 @@ function StaffDashboard() {
     resolved: 0,
     reportsByDay: [],
     intakeVsCleared: { intake: 0, cleared: 0, inProgress: 0 },
+    categories: {},
     officers: [],
   });
   const [loading, setLoading] = useState(true);
@@ -223,49 +224,10 @@ function StaffDashboard() {
 
           {/* ── 3. Staff Graphs (Requirement 32) ── */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "20px", marginTop: "1.5rem" }}>
-            {/* Graph 1: Reports by Day */}
-            <div className="dashboard-card shadow-sm">
-              <h4 style={{ margin: "0 0 12px 0", color: "#1e293b", display: "flex", alignItems: "center", gap: "8px" }}>
-                <span>📊</span> Graph 1: Reports by Day (Last 7 Days)
-              </h4>
-              <p style={{ fontSize: "12px", color: "#64748b", margin: "0 0 1rem 0" }}>
-                Incident submission trend across campus.
-              </p>
-
-              <div style={{ display: "flex", alignItems: "flex-end", gap: "12px", height: "140px", padding: "10px 0" }}>
-                {stats.reportsByDay && stats.reportsByDay.length > 0 ? (
-                  stats.reportsByDay.map((item, idx) => {
-                    const maxVal = Math.max(...stats.reportsByDay.map((d) => d.count), 1);
-                    const barHeight = Math.max(Math.round((item.count / maxVal) * 100), 12);
-                    return (
-                      <div key={idx} style={{ flex: 1, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", height: "100%", justifyContent: "flex-end" }}>
-                        <span style={{ fontSize: "11px", fontWeight: "bold", color: item.count > 0 ? "#2563eb" : "#94a3b8", marginBottom: "4px" }}>
-                          {item.count}
-                        </span>
-                        <div
-                          style={{
-                            width: "100%",
-                            maxWidth: "28px",
-                            height: `${barHeight}%`,
-                            background: item.count > 0 ? "#3b82f6" : "#e2e8f0",
-                            borderRadius: "4px 4px 0 0",
-                            transition: "height 0.3s ease",
-                          }}
-                        />
-                        <span style={{ fontSize: "11px", color: "#64748b", marginTop: "6px" }}>{item.day}</span>
-                      </div>
-                    );
-                  })
-                ) : (
-                  <p style={{ color: "#94a3b8", fontSize: "13px" }}>No activity recorded in the past 7 days.</p>
-                )}
-              </div>
-            </div>
-
             {/* Graph 2: Intake vs Cleared / Resolved */}
             <div className="dashboard-card shadow-sm">
               <h4 style={{ margin: "0 0 12px 0", color: "#1e293b", display: "flex", alignItems: "center", gap: "8px" }}>
-                <span>📈</span> Graph 2: Intake vs Cleared / Resolved
+                <span>📈</span> Intake vs Cleared / Resolved
               </h4>
               <p style={{ fontSize: "12px", color: "#64748b", margin: "0 0 1rem 0" }}>
                 Comparison of incoming reports against closed investigations.
@@ -313,6 +275,38 @@ function StaffDashboard() {
                     />
                   </div>
                 </div>
+              </div>
+            </div>
+
+            {/* Reports by Category (same as Admin Dashboard) */}
+            <div className="dashboard-card chart-card">
+              <h3>Reports by Category</h3>
+
+              <div className="pie-chart-container">
+                <div className="pie-chart-graphic">
+                  <svg viewBox="0 0 100 100" className="pie-svg">
+                    <path d="M 50 50 L 50 0 A 50 50 0 0 1 97.5 34.5 Z" fill="#ef4444" />
+                    <path d="M 50 50 L 97.5 34.5 A 50 50 0 0 1 65.4 97.5 Z" fill="#3b82f6" />
+                    <path d="M 50 50 L 65.4 97.5 A 50 50 0 0 1 14.6 85.4 Z" fill="#10b981" />
+                    <path d="M 50 50 L 14.6 85.4 A 50 50 0 0 1 50 0 Z" fill="#8b5cf6" />
+                  </svg>
+                </div>
+
+                <ul className="chart-legend">
+                  <li>
+                    <span className="legend-dot red"></span> Bullying: {stats.categories?.Bullying || 0}
+                  </li>
+                  <li>
+                    <span className="legend-dot blue"></span> Harassment: {stats.categories?.Harassment || 0}
+                  </li>
+                  <li>
+                    <span className="legend-dot green"></span> Safety: {stats.categories?.Safety || 0}
+                  </li>
+                  <li>
+                    <span className="legend-dot purple"></span> Others:{" "}
+                    {(stats.categories?.Others || 0) + (stats.categories?.Theft || 0)}
+                  </li>
+                </ul>
               </div>
             </div>
           </div>

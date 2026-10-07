@@ -1123,5 +1123,185 @@
   font-size: 14px;
 }
 
+/* ══════════════════════════════════════════════════════════════════
+   STUDENT / STAFF MANAGEMENT UI (CSS ONLY Overrides)
+   ══════════════════════════════════════════════════════════════════ */
+
+.glass-mgmt-container {
+  padding: 10px;
+  animation: fadeIn 0.3s ease-out;
+}
+
+.glass-mgmt-container .dashboard-card {
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05) !important;
+  padding: 28px !important;
+  background: #ffffff;
+  margin-bottom: 24px !important;
+}
+
+.glass-mgmt-container form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.glass-mgmt-container form > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important;
+  gap: 20px !important;
+  margin-bottom: 0 !important;
+}
+
+.glass-mgmt-container form label {
+  font-size: 13px !important;
+  font-weight: 600;
+  color: #334155 !important;
+  margin-bottom: 6px !important;
+}
+
+.glass-mgmt-container form input {
+  height: 42px;
+  width: 100% !important;
+  padding: 0 14px !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 8px !important;
+  font-size: 14px;
+  color: #1e293b;
+  background: #f8fafc;
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+}
+
+.glass-mgmt-container form input:focus {
+  background: #ffffff;
+  border-color: #3b82f6 !important;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  outline: none;
+}
+
+.glass-mgmt-container .btn-primary,
+.glass-mgmt-container .btn-secondary {
+  height: 42px;
+  padding: 0 24px !important;
+  border-radius: 8px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease-in-out !important;
+}
+
+.glass-mgmt-container .btn-primary {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+  border: none !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2) !important;
+  width: fit-content;
+}
+
+.glass-mgmt-container .btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3) !important;
+}
+
+.glass-mgmt-container .btn-secondary {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #475569 !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02) !important;
+}
+
+.glass-mgmt-container .btn-secondary:hover:not(:disabled) {
+  background: #f8fafc !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+  transform: translateY(-1px);
+}
+
+.glass-mgmt-container .card-header-flex {
+  padding-bottom: 20px;
+  border-bottom: 1px solid #f1f5f9;
+  margin-bottom: 20px;
+}
+
+.glass-mgmt-container .table-responsive {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+}
+
+.glass-mgmt-container .data-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #ffffff;
+}
+
+.glass-mgmt-container .data-table thead th {
+  background: #f8fafc;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 16px 20px;
+  border-bottom: 2px solid #e2e8f0;
+  text-align: left;
+}
+
+.glass-mgmt-container .data-table tbody td {
+  padding: 16px 20px;
+  font-size: 14px;
+  color: #334155;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+
+.glass-mgmt-container .data-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.glass-mgmt-container .data-table tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+.glass-mgmt-container .data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.glass-mgmt-container .data-table tbody td:nth-child(4) span {
+  padding: 6px 12px !important;
+  border-radius: 20px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.3px !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.glass-mgmt-container .data-table tbody td:nth-child(4) span[style*="capitalize"] {
+  background: #eff6ff !important;
+  color: #2563eb !important;
+  border: 1px solid #bfdbfe !important;
+}
+
+.glass-mgmt-container .data-table tbody td:nth-child(1) strong {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.glass-mgmt-container .data-table tbody td:nth-child(2) {
+  color: #64748b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+}
+
+.glass-mgmt-container .data-table tbody td:nth-child(3) {
+  color: #475569;
+}
+
 
 
