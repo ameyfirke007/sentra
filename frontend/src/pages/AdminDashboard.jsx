@@ -16,6 +16,7 @@ function AdminDashboard() {
     inReview: 0,
     resolved: 0,
     categories: {},
+    intakeVsCleared: { intake: 0, cleared: 0, inProgress: 0 },
   });
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("All");
@@ -238,6 +239,17 @@ function AdminDashboard() {
         role="admin"
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
+        activeTab={activeTab}
+        onSelectTab={(tab) => {
+          if (tab === "dashboard") {
+            setActiveTab("incidents");
+          } else {
+            setActiveTab(tab);
+          }
+          if (tab === "staff-mgmt" || tab === "student-mgmt") {
+            fetchUsers();
+          }
+        }}
       />
 
       <div className="main-area">
@@ -249,48 +261,10 @@ function AdminDashboard() {
         />
 
         <main className="page-content">
-          {/* Admin Navigation Tabs */}
-          <div style={{ display: "flex", gap: "10px", marginBottom: "1.5rem" }}>
-            <button
-              onClick={() => setActiveTab("incidents")}
-              style={{
-                padding: "10px 20px",
-                fontSize: "14px",
-                fontWeight: 600,
-                borderRadius: "8px",
-                border: "none",
-                background: activeTab === "incidents" ? "#2563eb" : "white",
-                color: activeTab === "incidents" ? "white" : "#475569",
-                cursor: "pointer",
-                boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
-              }}
-            >
-              🛡️ Incident Management
-            </button>
-            <button
-              onClick={() => {
-                setActiveTab("users");
-                fetchUsers();
-              }}
-              style={{
-                padding: "10px 20px",
-                fontSize: "14px",
-                fontWeight: 600,
-                borderRadius: "8px",
-                border: "none",
-                background: activeTab === "users" ? "#2563eb" : "white",
-                color: activeTab === "users" ? "white" : "#475569",
-                cursor: "pointer",
-                boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
-              }}
-            >
-              👥 User Management (Admin Only)
-            </button>
-          </div>
 
-          {activeTab === "users" ? (
+          {(activeTab === "staff-mgmt" || activeTab === "student-mgmt") ? (
             /* ── User Management Section (Requirements 39 & 40) ── */
-            <div>
+            <div className="glass-mgmt-container">
               {userActionMsg && (
                 <div className="auth-success-banner" style={{ marginBottom: "1rem" }}>
                   ✓ {userActionMsg}
@@ -302,40 +276,47 @@ function AdminDashboard() {
                 </div>
               )}
 
-              {/* Quick Preset Buttons */}
-              <div style={{ display: "flex", gap: "10px", marginBottom: "1rem" }}>
-                <button
-                  className="btn-secondary"
-                  onClick={() => setNewUserRole("student")}
-                  style={{
-                    background: newUserRole === "student" ? "#e0e7ff" : "white",
-                    borderColor: newUserRole === "student" ? "#4338ca" : "#cbd5e1",
-                    color: newUserRole === "student" ? "#4338ca" : "#334155",
-                    fontWeight: 600,
-                  }}
-                >
-                  + Add Student
-                </button>
-                <button
-                  className="btn-secondary"
-                  onClick={() => setNewUserRole("staff")}
-                  style={{
-                    background: newUserRole === "staff" ? "#e0e7ff" : "white",
-                    borderColor: newUserRole === "staff" ? "#4338ca" : "#cbd5e1",
-                    color: newUserRole === "staff" ? "#4338ca" : "#334155",
-                    fontWeight: 600,
-                  }}
-                >
-                  + Add Staff
-                </button>
-              </div>
-
               {/* User Creation Form */}
               <div className="dashboard-card shadow-sm" style={{ marginBottom: "1.5rem" }}>
                 <h4 style={{ margin: "0 0 1rem 0", color: "#1e293b" }}>
-                  Create New {newUserRole === "student" ? "Student" : newUserRole === "staff" ? "Staff Member" : "User"}
+                  {activeTab === "staff-mgmt" ? "Register New Staff Member" : "Register New Student"}
                 </h4>
-                <form onSubmit={handleCreateUser}>
+                <form onSubmit={(e) => {
+                  e.preventDefault();
+                  const role = activeTab === "staff-mgmt" ? "staff" : "student";
+                  setNewUserRole(role);
+                  setUserActionMsg("");
+                  setUserActionErr("");
+
+                  if (!newUserName || !newUserUsername || !newUserEmail || !newUserPassword) {
+                    setUserActionErr("All fields are required.");
+                    return;
+                  }
+
+                  setActionLoading(true);
+                  API.post("/auth/admin/users", {
+                    name: newUserName,
+                    username: newUserUsername,
+                    email: newUserEmail,
+                    password: newUserPassword,
+                    role: role,
+                  })
+                    .then((res) => {
+                      setUserActionMsg(res.data.message || `Created ${role} successfully.`);
+                      setNewUserName("");
+                      setNewUserUsername("");
+                      setNewUserEmail("");
+                      setNewUserPassword("");
+                      fetchUsers();
+                    })
+                    .catch((err) => {
+                      console.error("Failed to create user:", err);
+                      setUserActionErr(err.response?.data?.message || "Failed to create user account.");
+                    })
+                    .finally(() => {
+                      setActionLoading(false);
+                    });
+                }}>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "12px", marginBottom: "12px" }}>
                     <div>
                       <label style={{ fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px" }}>Full Name *</label>
@@ -381,31 +362,23 @@ function AdminDashboard() {
                         style={{ width: "100%", padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px" }}
                       />
                     </div>
-                    <div>
-                      <label style={{ fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px" }}>Role *</label>
-                      <select
-                        value={newUserRole}
-                        onChange={(e) => setNewUserRole(e.target.value)}
-                        style={{ width: "100%", padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", background: "white" }}
-                      >
-                        <option value="student">Student</option>
-                        <option value="staff">Staff</option>
-                        <option value="admin">Admin</option>
-                      </select>
-                    </div>
                   </div>
                   <button type="submit" className="btn-primary" disabled={actionLoading}>
-                    {actionLoading ? "Creating..." : "Create Login"}
+                    {actionLoading ? "Creating..." : activeTab === "staff-mgmt" ? "Create Staff Account" : "Create Student Account"}
                   </button>
                 </form>
               </div>
 
-              {/* Users Table */}
+              {/* Filtered Users Table */}
               <div className="dashboard-card shadow-sm">
                 <div className="card-header-flex">
-                  <h3 className="card-heading">All Registered Users ({userList.length})</h3>
+                  <h3 className="card-heading">
+                    {activeTab === "staff-mgmt"
+                      ? `All Registered Staff (${userList.filter((u) => u.role === "staff" || u.role === "admin").length})`
+                      : `All Registered Students (${userList.filter((u) => u.role === "student").length})`}
+                  </h3>
                   <button className="btn-secondary" onClick={fetchUsers} disabled={userLoading}>
-                    {userLoading ? "Refreshing..." : "Refresh Users"}
+                    {userLoading ? "Refreshing..." : "Refresh"}
                   </button>
                 </div>
 
@@ -421,7 +394,13 @@ function AdminDashboard() {
                       </tr>
                     </thead>
                     <tbody>
-                      {userList.map((u) => (
+                      {userList
+                        .filter((u) =>
+                          activeTab === "staff-mgmt"
+                            ? u.role === "staff" || u.role === "admin"
+                            : u.role === "student"
+                        )
+                        .map((u) => (
                         <tr key={u.id}>
                           <td><strong>{u.name}</strong></td>
                           <td>@{u.username}</td>
@@ -637,6 +616,60 @@ function AdminDashboard() {
 
             {/* Right Side: Category Breakdown & Incident Details */}
             <div className="admin-right-col">
+              {/* Intake vs Cleared / Resolved (same as Staff Dashboard) */}
+              <div className="dashboard-card shadow-sm">
+                <h4 style={{ margin: "0 0 12px 0", color: "#1e293b", display: "flex", alignItems: "center", gap: "8px" }}>
+                  <span>📈</span> Intake vs Cleared / Resolved
+                </h4>
+                <p style={{ fontSize: "12px", color: "#64748b", margin: "0 0 1rem 0" }}>
+                  Comparison of incoming reports against closed investigations.
+                </p>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginTop: "1rem" }}>
+                  <div>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", marginBottom: "4px" }}>
+                      <span>Total Campus Intake</span>
+                      <strong>{stats.intakeVsCleared?.intake ?? stats.total} Cases</strong>
+                    </div>
+                    <div style={{ width: "100%", height: "12px", background: "#f1f5f9", borderRadius: "6px", overflow: "hidden" }}>
+                      <div style={{ width: "100%", height: "100%", background: "#6366f1" }} />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", marginBottom: "4px" }}>
+                      <span>Active In Progress / Review</span>
+                      <strong style={{ color: "#ea580c" }}>{stats.intakeVsCleared?.inProgress ?? stats.inReview} Cases</strong>
+                    </div>
+                    <div style={{ width: "100%", height: "12px", background: "#f1f5f9", borderRadius: "6px", overflow: "hidden" }}>
+                      <div
+                        style={{
+                          width: (stats.intakeVsCleared?.intake ?? stats.total) > 0 ? `${((stats.intakeVsCleared?.inProgress ?? stats.inReview) / (stats.intakeVsCleared?.intake ?? stats.total)) * 100}%` : "0%",
+                          height: "100%",
+                          background: "#f97316",
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", marginBottom: "4px" }}>
+                      <span>Resolved & Cleared</span>
+                      <strong style={{ color: "#16a34a" }}>{stats.intakeVsCleared?.cleared ?? stats.resolved} Cases</strong>
+                    </div>
+                    <div style={{ width: "100%", height: "12px", background: "#f1f5f9", borderRadius: "6px", overflow: "hidden" }}>
+                      <div
+                        style={{
+                          width: (stats.intakeVsCleared?.intake ?? stats.total) > 0 ? `${((stats.intakeVsCleared?.cleared ?? stats.resolved) / (stats.intakeVsCleared?.intake ?? stats.total)) * 100}%` : "0%",
+                          height: "100%",
+                          background: "#22c55e",
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               {/* Category Breakdown Card */}
               <div className="dashboard-card chart-card">
                 <h3>Reports by Category</h3>
