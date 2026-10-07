@@ -200,3 +200,12 @@
     grid-template-columns: 1fr;
   }
 }
+
+.clean-input input,
+.clean-input select,
+.clean-input textarea,
+input.clean-input,
+select.clean-input,
+textarea.clean-input {
+  padding-left: 14px !important;
+}

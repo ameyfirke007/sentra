@@ -368,14 +368,14 @@ function StaffDashboard() {
               </div>
 
               {/* Filters */}
-              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+              <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "nowrap" }}>
                 <input
                   type="text"
                   placeholder="Search by Ref ID or Title..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="sentra-input"
-                  style={{ maxWidth: "260px" }}
+                  style={{ width: "240px", flexShrink: 0, margin: 0 }}
                 />
                 <StatusDropdown
                   value={statusFilter}
