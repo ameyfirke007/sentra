@@ -40,12 +40,14 @@ const path = require("path");
 const authRoutes = require("./routes/authRoutes");
 const incidentRoutes = require("./routes/incidentRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
+const uploadRoutes = require("./routes/uploadRoutes");
 
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 app.use("/api/auth", authRoutes);
 app.use("/api/incidents", incidentRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/upload", uploadRoutes);
 
 mongoose
   .connect(process.env.MONGO_URI, { dbName: "sentra" })
@@ -65,6 +67,12 @@ app.get("/", (req, res) => {
 
 
 const PORT = process.env.PORT || 5000;
+
+app.get("/api/upload/test", (req, res) => {
+  res.json({
+    message: "Upload routes are working"
+  });
+});
 
 app.listen(PORT, () => {
   console.log(`Sentra Backend running on http://localhost:${PORT}`);

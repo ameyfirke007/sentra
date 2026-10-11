@@ -1,17 +1,20 @@
-import React, { useRef, useState } from "react";
+import React, { useState, useRef } from "react";
 import "./EvidenceUpload.css";
+import API from "../services/api";
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB per file
-const MAX_TOTAL_SIZE = 30 * 1024 * 1024; // 30 MB total
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
+const MAX_TOTAL_SIZE = 30 * 1024 * 1024; // 30 MB
 const MAX_FILES = 3;
 
 const ALLOWED_EXTENSIONS = [".mp3", ".png", ".jpg", ".jpeg"];
+
 const ALLOWED_MIME_TYPES = [
   "audio/mpeg",
   "audio/mp3",
   "image/png",
   "image/jpeg",
 ];
+
 
 export default function EvidenceUpload({
   files = [],
@@ -20,35 +23,73 @@ export default function EvidenceUpload({
 }) {
   const [dragOver, setDragOver] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [uploading, setUploading] = useState(false);
+
   const fileInputRef = useRef(null);
   const photoInputRef = useRef(null);
 
-  /**
-   * Validate a list of incoming files against:
-   * 1. File extension/type
-   * 2. Individual file size (<= 10MB)
-   * 3. Total files count (<= 3)
-   * 4. Total combined size (<= 30MB)
-   */
-  const validateAndAddFiles = (incomingFileList) => {
+  // --------------------------------------------------
+  // Upload ONE file to backend -> Cloudinary
+  // --------------------------------------------------
+    const uploadFileToCloudinary = async (file) => {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const response = await API.post("/upload/evidence", formData);
+
+    console.log("Upload status:", response.status);
+    console.log("Upload response:", response.data);
+
+    if (!response.data.success) {
+      throw new Error(
+        response.data.message || "Upload failed."
+      );
+    }
+
+    return {
+      ...response.data.file,
+      file,
+      name: file.name,
+      size: file.size,
+      type: file.type,
+    };
+  };
+
+  // --------------------------------------------------
+  // Validate and upload files
+  // --------------------------------------------------
+  const validateAndAddFiles = async (incomingFileList) => {
     setErrorMessage("");
 
     const newFilesArray = Array.from(incomingFileList);
-    if (!newFilesArray.length) return;
 
-    // 1. Validate max number of files
-    if (files.length + newFilesArray.length > MAX_FILES) {
-      setErrorMessage("You can upload a maximum of 3 evidence files.");
+    if (!newFilesArray.length) {
       return;
     }
 
-    // 2. Validate each file's extension, mime type, and individual size
-    for (const file of newFilesArray) {
-      const ext = "." + (file.name.split(".").pop() || "").toLowerCase();
-      const isExtValid = ALLOWED_EXTENSIONS.includes(ext);
-      const isMimeValid = ALLOWED_MIME_TYPES.includes(file.type.toLowerCase());
+    // Maximum number of files
+    if (files.length + newFilesArray.length > MAX_FILES) {
+      setErrorMessage(
+        "You can upload a maximum of 3 evidence files."
+      );
+      return;
+    }
 
-      if (!isExtValid && !isMimeValid) {
+    // Validate individual files
+    for (const file of newFilesArray) {
+      const ext =
+        "." +
+        (file.name.split(".").pop() || "").toLowerCase();
+
+      const isExtValid =
+        ALLOWED_EXTENSIONS.includes(ext);
+
+      const isMimeValid =
+        ALLOWED_MIME_TYPES.includes(
+          file.type.toLowerCase()
+        );
+
+      if (!isExtValid || !isMimeValid) {
         setErrorMessage(
           "Invalid file type. Only MP3, PNG, JPG and JPEG files are allowed."
         );
@@ -56,35 +97,95 @@ export default function EvidenceUpload({
       }
 
       if (file.size > MAX_FILE_SIZE) {
-        setErrorMessage("File is too large. Maximum size is 10 MB.");
+        setErrorMessage(
+          `File "${file.name}" is too large. Maximum size is 10 MB.`
+        );
         return;
       }
     }
 
-    // 3. Validate total combined upload size
-    const currentTotalSize = files.reduce((acc, f) => acc + f.size, 0);
-    const incomingTotalSize = newFilesArray.reduce((acc, f) => acc + f.size, 0);
+    // Current total size
+    const currentTotalSize = files.reduce(
+      (total, file) =>
+        total + (file.size || file.file?.size || 0),
+      0
+    );
 
-    if (currentTotalSize + incomingTotalSize > MAX_TOTAL_SIZE) {
-      setErrorMessage("Total upload size exceeds 30 MB.");
+    // Incoming total size
+    const incomingTotalSize = newFilesArray.reduce(
+      (total, file) => total + file.size,
+      0
+    );
+
+    if (
+      currentTotalSize + incomingTotalSize >
+      MAX_TOTAL_SIZE
+    ) {
+      setErrorMessage(
+        "Total upload size exceeds 30 MB."
+      );
       return;
     }
 
-    // All valid -> append new files
-    setFiles((prev) => [...prev, ...newFilesArray]);
+    // Start uploading
+    setUploading(true);
+
+    try {
+      const uploadedFiles = [];
+
+      for (const file of newFilesArray) {
+        const uploadedFile =
+          await uploadFileToCloudinary(file);
+
+        uploadedFiles.push(uploadedFile);
+      }
+
+      // Add Cloudinary results to state
+      setFiles((prev) => [
+        ...prev,
+        ...uploadedFiles,
+      ]);
+    } catch (error) {
+      console.error(
+        "Evidence upload error:",
+        error
+      );
+
+      setErrorMessage(
+        error.message ||
+          "Failed to upload evidence. Please try again."
+      );
+    } finally {
+      setUploading(false);
+    }
   };
 
+  // --------------------------------------------------
+  // File input
+  // --------------------------------------------------
   const handleInputChange = (e) => {
-    if (e.target.files && e.target.files.length > 0) {
+    if (
+      e.target.files &&
+      e.target.files.length > 0
+    ) {
       validateAndAddFiles(e.target.files);
     }
-    // Reset input value so re-selecting same file triggers change
+
+    // Allow selecting the same file again
     e.target.value = "";
   };
 
+  // --------------------------------------------------
+  // Drag & Drop
+  // --------------------------------------------------
   const handleDragOver = (e) => {
     e.preventDefault();
-    if (!disabled && files.length < MAX_FILES) {
+
+    if (
+      !disabled &&
+      !uploading &&
+      files.length < MAX_FILES
+    ) {
       setDragOver(true);
     }
   };
@@ -97,36 +198,99 @@ export default function EvidenceUpload({
   const handleDrop = (e) => {
     e.preventDefault();
     setDragOver(false);
-    if (disabled || files.length >= MAX_FILES) return;
 
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      validateAndAddFiles(e.dataTransfer.files);
+    if (
+      disabled ||
+      uploading ||
+      files.length >= MAX_FILES
+    ) {
+      return;
+    }
+
+    if (
+      e.dataTransfer.files &&
+      e.dataTransfer.files.length > 0
+    ) {
+      validateAndAddFiles(
+        e.dataTransfer.files
+      );
     }
   };
 
+  // --------------------------------------------------
+  // Remove file
+  // --------------------------------------------------
   const removeFile = (indexToRemove) => {
     setErrorMessage("");
-    setFiles((prev) => prev.filter((_, idx) => idx !== indexToRemove));
+
+    setFiles((prev) =>
+      prev.filter(
+        (_, index) =>
+          index !== indexToRemove
+      )
+    );
   };
 
+  // --------------------------------------------------
+  // Check audio
+  // --------------------------------------------------
   const isAudio = (file) => {
-    const ext = file.name.split(".").pop()?.toLowerCase();
-    return ext === "mp3" || file.type.startsWith("audio/");
+    const ext =
+      file.name
+        ?.split(".")
+        .pop()
+        ?.toLowerCase();
+
+    return (
+      ext === "mp3" ||
+      file.type?.startsWith("audio/") ||
+      file.mime_type?.startsWith("audio/")
+    );
   };
+
+  // --------------------------------------------------
+  // Total uploaded size
+  // --------------------------------------------------
+  const totalSize = files.reduce(
+    (total, file) =>
+      total +
+      (file.size ||
+        file.file?.size ||
+        0),
+    0
+  );
+
+  const totalSizeMB = (
+    totalSize /
+    (1024 * 1024)
+  ).toFixed(1);
+
+  const isUploadDisabled =
+    disabled ||
+    uploading ||
+    files.length >= MAX_FILES;
 
   return (
     <div className="evidence-upload-wrapper">
+
+      {/* HEADER */}
       <div className="evidence-upload-header">
-        <h4 className="evidence-upload-title">Media / Evidence Upload</h4>
+        <h4 className="evidence-upload-title">
+          Media / Evidence Upload
+        </h4>
+
         <p className="evidence-upload-subtitle">
-          Upload supporting photos or audio notes to expedite review. Maximum
-          10MB per file.
+          Upload supporting photos or audio notes
+          to expedite review. Maximum 10MB per file.
         </p>
       </div>
 
-      {/* Error Alert Display */}
+      {/* ERROR */}
       {errorMessage && (
-        <div className="evidence-error-alert" role="alert">
+        <div
+          className="evidence-error-alert"
+          role="alert"
+        >
           <div className="evidence-error-left">
             <svg
               width="18"
@@ -136,16 +300,36 @@ export default function EvidenceUpload({
               stroke="currentColor"
               strokeWidth="2"
             >
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
+              <circle
+                cx="12"
+                cy="12"
+                r="10"
+              />
+
+              <line
+                x1="12"
+                y1="8"
+                x2="12"
+                y2="12"
+              />
+
+              <line
+                x1="12"
+                y1="16"
+                x2="12.01"
+                y2="16"
+              />
             </svg>
+
             <span>{errorMessage}</span>
           </div>
+
           <button
             type="button"
             className="evidence-error-dismiss"
-            onClick={() => setErrorMessage("")}
+            onClick={() =>
+              setErrorMessage("")
+            }
             title="Dismiss"
           >
             ✕
@@ -153,7 +337,14 @@ export default function EvidenceUpload({
         </div>
       )}
 
-      {/* Hidden File Inputs */}
+      {/* UPLOAD STATUS */}
+      {uploading && (
+        <div className="evidence-uploading-message">
+          Uploading evidence...
+        </div>
+      )}
+
+      {/* HIDDEN FILE INPUT */}
       <input
         type="file"
         ref={fileInputRef}
@@ -161,9 +352,10 @@ export default function EvidenceUpload({
         accept=".mp3,.png,.jpg,.jpeg,audio/mpeg,image/png,image/jpeg"
         multiple
         style={{ display: "none" }}
-        disabled={disabled || files.length >= MAX_FILES}
+        disabled={isUploadDisabled}
       />
 
+      {/* PHOTO INPUT */}
       <input
         type="file"
         ref={photoInputRef}
@@ -171,19 +363,27 @@ export default function EvidenceUpload({
         accept=".png,.jpg,.jpeg,image/png,image/jpeg"
         capture="environment"
         style={{ display: "none" }}
-        disabled={disabled || files.length >= MAX_FILES}
+        disabled={isUploadDisabled}
       />
 
-      {/* Dashed Dropzone Card */}
+      {/* DROPZONE */}
       <div
-        className={`evidence-dropzone ${dragOver ? "drag-over" : ""} ${
-          disabled || files.length >= MAX_FILES ? "disabled" : ""
+        className={`evidence-dropzone ${
+          dragOver ? "drag-over" : ""
+        } ${
+          isUploadDisabled
+            ? "disabled"
+            : ""
         }`}
         onClick={() => {
-          if (!disabled && files.length < MAX_FILES) {
+          if (!isUploadDisabled) {
             fileInputRef.current?.click();
-          } else if (files.length >= MAX_FILES) {
-            setErrorMessage("You can upload a maximum of 3 evidence files.");
+          } else if (
+            files.length >= MAX_FILES
+          ) {
+            setErrorMessage(
+              "You can upload a maximum of 3 evidence files."
+            );
           }
         }}
         onDragOver={handleDragOver}
@@ -202,30 +402,45 @@ export default function EvidenceUpload({
             strokeLinejoin="round"
           >
             <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+
             <polyline points="12 13 12 9" />
+
             <polyline points="9 12 12 9 15 12" />
           </svg>
         </div>
 
-        <p className="evidence-dropzone-primary-text">Tap to upload files</p>
-        <p className="evidence-dropzone-subtext">or drag & drop files here</p>
+        <p className="evidence-dropzone-primary-text">
+          {uploading
+            ? "Uploading..."
+            : "Tap to upload files"}
+        </p>
 
-        <div className="evidence-badge-pill">PNG, JPG, MP3 up to 10MB</div>
+        <p className="evidence-dropzone-subtext">
+          or drag & drop files here
+        </p>
+
+        <div className="evidence-badge-pill">
+          PNG, JPG, MP3 up to 10MB
+        </div>
       </div>
 
-      {/* Quick Action Button (Photo only - PDF/DOC option removed) */}
+      {/* PHOTO BUTTON */}
       <div className="evidence-quick-actions">
         <button
           type="button"
           className="evidence-action-btn"
           onClick={() => {
-            if (!disabled && files.length < MAX_FILES) {
+            if (!isUploadDisabled) {
               photoInputRef.current?.click();
-            } else if (files.length >= MAX_FILES) {
-              setErrorMessage("You can upload a maximum of 3 evidence files.");
+            } else if (
+              files.length >= MAX_FILES
+            ) {
+              setErrorMessage(
+                "You can upload a maximum of 3 evidence files."
+              );
             }
           }}
-          disabled={disabled || files.length >= MAX_FILES}
+          disabled={isUploadDisabled}
         >
           <svg
             width="18"
@@ -238,38 +453,79 @@ export default function EvidenceUpload({
             strokeLinejoin="round"
           >
             <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
-            <circle cx="12" cy="13" r="3" />
+
+            <circle
+              cx="12"
+              cy="13"
+              r="3"
+            />
           </svg>
-          Take / Choose Photo
+
+          {uploading
+            ? "Uploading..."
+            : "Take / Choose Photo"}
         </button>
       </div>
 
-      {/* Uploaded Evidence List */}
+      {/* UPLOADED FILES */}
       {files.length > 0 && (
         <div className="evidence-list-container">
+
           <div className="evidence-list-header">
+
             <span className="evidence-list-title">
               UPLOADED EVIDENCE ({files.length})
             </span>
+
             <span className="evidence-ready-indicator">
               <span className="evidence-ready-dot"></span>
+
               Ready to submit
             </span>
+
+          </div>
+
+          {/* TOTAL SIZE */}
+          <div
+            style={{
+              fontSize: "12px",
+              color: "#64748b",
+              marginBottom: "10px",
+            }}
+          >
+            {totalSizeMB} MB / 30 MB used
           </div>
 
           {files.map((file, index) => {
-            const isAudioFile = isAudio(file);
-            const sizeInMB = (file.size / (1024 * 1024)).toFixed(1);
+
+            const isAudioFile =
+              isAudio(file);
+
+            const sizeInMB = (
+              (file.size ||
+                file.file?.size ||
+                0) /
+              (1024 * 1024)
+            ).toFixed(1);
 
             return (
-              <div key={`${file.name}-${index}`} className="evidence-file-card">
+              <div
+                key={`${file.name}-${index}`}
+                className="evidence-file-card"
+              >
+
                 <div className="evidence-file-left">
+
                   <div
                     className={`evidence-file-icon-box ${
-                      isAudioFile ? "audio" : ""
+                      isAudioFile
+                        ? "audio"
+                        : ""
                     }`}
                   >
+
                     {isAudioFile ? (
+
                       <svg
                         width="22"
                         height="22"
@@ -281,37 +537,64 @@ export default function EvidenceUpload({
                         strokeLinejoin="round"
                       >
                         <path d="M9 18V5l12-2v13" />
-                        <circle cx="6" cy="18" r="3" />
-                        <circle cx="18" cy="16" r="3" />
+
+                        <circle
+                          cx="6"
+                          cy="18"
+                          r="3"
+                        />
+
+                        <circle
+                          cx="18"
+                          cy="16"
+                          r="3"
+                        />
                       </svg>
+
                     ) : (
+
                       <img
-                        src={URL.createObjectURL(file)}
+                        src={file.url}
                         alt={file.name}
                         className="evidence-thumbnail-img"
-                        onLoad={(e) => URL.revokeObjectURL(e.target.src)}
                       />
+
                     )}
+
                   </div>
 
                   <div className="evidence-file-info">
-                    <span className="evidence-filename" title={file.name}>
+
+                    <span
+                      className="evidence-filename"
+                      title={file.name}
+                    >
                       {file.name}
                     </span>
+
                     <span className="evidence-file-meta">
+
                       {sizeInMB} MB •{" "}
-                      <span className="evidence-status-tag">Uploaded</span>
+
+                      <span className="evidence-status-tag">
+                        Uploaded
+                      </span>
+
                     </span>
+
                   </div>
+
                 </div>
 
                 <button
                   type="button"
                   className="evidence-delete-btn"
-                  onClick={() => removeFile(index)}
+                  onClick={() =>
+                    removeFile(index)
+                  }
                   title="Remove evidence"
                   aria-label="Remove evidence"
-                  disabled={disabled}
+                  disabled={disabled || uploading}
                 >
                   <svg
                     width="18"
@@ -324,11 +607,25 @@ export default function EvidenceUpload({
                     strokeLinejoin="round"
                   >
                     <polyline points="3 6 5 6 21 6" />
+
                     <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                    <line x1="10" y1="11" x2="10" y2="17" />
-                    <line x1="14" y1="11" x2="14" y2="17" />
+
+                    <line
+                      x1="10"
+                      y1="11"
+                      x2="10"
+                      y2="17"
+                    />
+
+                    <line
+                      x1="14"
+                      y1="11"
+                      x2="14"
+                      y2="17"
+                    />
                   </svg>
                 </button>
+
               </div>
             );
           })}
