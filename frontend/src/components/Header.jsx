@@ -81,53 +81,55 @@ function Header() {
         </svg>
       </button>
 
-      {/* Main Navigation */}
-      <nav className={`home-nav ${mobileMenuOpen ? "open" : ""}`}>
-        <Link
-          to="/"
-          className={isActive("/") ? "active" : ""}
-          onClick={() => setMobileMenuOpen(false)}
-        >
-          Home
-        </Link>
+      {/* Main Navigation (Hidden for Staff and Admin accounts) */}
+      {(!user || (user.role !== "staff" && user.role !== "admin")) && (
+        <nav className={`home-nav ${mobileMenuOpen ? "open" : ""}`}>
+          <Link
+            to="/"
+            className={isActive("/") ? "active" : ""}
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            Home
+          </Link>
 
-        <a
-          href="#awareness"
-          className={isActive("/awareness") ? "active" : ""}
-          onClick={(e) => {
-            e.preventDefault();
-            scrollToSection("awareness");
-          }}
-        >
-          Awareness
-        </a>
+          <a
+            href="#awareness"
+            className={isActive("/awareness") ? "active" : ""}
+            onClick={(e) => {
+              e.preventDefault();
+              scrollToSection("awareness");
+            }}
+          >
+            Awareness
+          </a>
 
-        <a
-          href="#track-incident"
-          className={isActive("/track") ? "active" : ""}
-          onClick={(e) => {
-            e.preventDefault();
-            scrollToSection("track-incident");
-          }}
-        >
-          Track Incidents
-        </a>
+          <a
+            href="#track-incident"
+            className={isActive("/track") ? "active" : ""}
+            onClick={(e) => {
+              e.preventDefault();
+              scrollToSection("track-incident");
+            }}
+          >
+            Track Incidents
+          </a>
 
-        <a href="#report-incident" onClick={handleReportClick}>
-          Report Incidents
-        </a>
+          <a href="#report-incident" onClick={handleReportClick}>
+            Report Incidents
+          </a>
 
-        <a
-          href="#contact"
-          className={isActive("/contact") ? "active" : ""}
-          onClick={(e) => {
-            e.preventDefault();
-            scrollToSection("contact");
-          }}
-        >
-          Contact
-        </a>
-      </nav>
+          <a
+            href="#contact"
+            className={isActive("/contact") ? "active" : ""}
+            onClick={(e) => {
+              e.preventDefault();
+              scrollToSection("contact");
+            }}
+          >
+            Contact
+          </a>
+        </nav>
+      )}
 
       {/* Right Side Actions */}
       <div className="header-actions">

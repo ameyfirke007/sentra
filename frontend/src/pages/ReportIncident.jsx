@@ -4,9 +4,13 @@ import Header from "../components/Header";
 import Footer from "../components/Footer";
 import API from "../services/api";
 import EvidenceUpload from "../components/EvidenceUpload";
+import { useAuth } from "../context/AuthContext";
 import "./ReportIncident.css";
 
 function ReportIncident() {
+  const { user } = useAuth();
+  const isStaffOrAdmin = user && (user.role === "staff" || user.role === "admin");
+
   const [submitted, setSubmitted] = useState(false);
   const [referenceId, setReferenceId] = useState("");
   const [loading, setLoading] = useState(false);
@@ -58,7 +62,6 @@ function ReportIncident() {
         evidenceFiles.forEach((file) => {
           data.append("files", file);
         });
-        // Also append single file for backwards compatibility
         data.append("file", evidenceFiles[0]);
       }
 
@@ -112,8 +115,8 @@ function ReportIncident() {
               </svg>
             </div>
             <div>
-              <h2>Report an Incident</h2>
-              <p>Submit your report confidentially to campus safety authorities.</p>
+              <h2>{isStaffOrAdmin ? "Report an Incident" : "📝 Report an Incident"}</h2>
+              <p>{isStaffOrAdmin ? "Submit your report confidentially to campus safety authorities." : "🔒 Submit your report confidentially to campus safety authorities."}</p>
             </div>
           </div>
 
@@ -153,9 +156,9 @@ function ReportIncident() {
 
               {/* 1. Incident Category */}
               <div className="form-group">
-                <label htmlFor="category">Incident Category *</label>
-                <div className="input-with-icon">
-                  <span className="icon">🏷️</span>
+                <label htmlFor="category">{isStaffOrAdmin ? "Incident Category *" : "🏷️ Incident Category *"}</label>
+                <div className={isStaffOrAdmin ? "input-with-icon clean-input" : "input-with-icon"}>
+                  {!isStaffOrAdmin && <span className="icon">🏷️</span>}
                   <select
                     id="category"
                     name="category"
@@ -165,13 +168,13 @@ function ReportIncident() {
                     disabled={loading}
                   >
                     <option value="">Select a category</option>
-                    <option value="Bullying">Bullying</option>
-                    <option value="Harassment">Harassment</option>
-                    <option value="Safety">Safety Hazard</option>
-                    <option value="Theft">Theft / Property Damage</option>
-                    <option value="Cyberbullying">Cyberbullying</option>
-                    <option value="Academic Misconduct">Academic Misconduct</option>
-                    <option value="Others">Others</option>
+                    <option value="Bullying">{isStaffOrAdmin ? "Bullying" : "🚫 Bullying"}</option>
+                    <option value="Harassment">{isStaffOrAdmin ? "Harassment" : "⚠️ Harassment"}</option>
+                    <option value="Safety">{isStaffOrAdmin ? "Safety Hazard" : "🚨 Safety Hazard"}</option>
+                    <option value="Theft">{isStaffOrAdmin ? "Theft / Property Damage" : "📦 Theft / Property Damage"}</option>
+                    <option value="Cyberbullying">{isStaffOrAdmin ? "Cyberbullying" : "💻 Cyberbullying"}</option>
+                    <option value="Academic Misconduct">{isStaffOrAdmin ? "Academic Misconduct" : "📚 Academic Misconduct"}</option>
+                    <option value="Others">{isStaffOrAdmin ? "Others" : "❓ Others"}</option>
                   </select>
                 </div>
               </div>
@@ -179,9 +182,9 @@ function ReportIncident() {
               {/* 2. Priority Level & Incident Type Row */}
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
                 <div className="form-group">
-                  <label htmlFor="priority">Priority Level *</label>
-                  <div className="input-with-icon">
-                    <span className="icon">⚡</span>
+                  <label htmlFor="priority">{isStaffOrAdmin ? "Priority Level *" : "⚡ Priority Level *"}</label>
+                  <div className={isStaffOrAdmin ? "input-with-icon clean-input" : "input-with-icon"}>
+                    {!isStaffOrAdmin && <span className="icon">⚡</span>}
                     <select
                       id="priority"
                       name="priority"
@@ -189,18 +192,18 @@ function ReportIncident() {
                       onChange={handleChange}
                       disabled={loading}
                     >
-                      <option value="Low">Low</option>
-                      <option value="Medium">Medium</option>
-                      <option value="High">High</option>
-                      <option value="Critical">Critical</option>
+                      <option value="Low">{isStaffOrAdmin ? "Low" : "🟢 Low"}</option>
+                      <option value="Medium">{isStaffOrAdmin ? "Medium" : "🟡 Medium"}</option>
+                      <option value="High">{isStaffOrAdmin ? "High" : "🟠 High"}</option>
+                      <option value="Critical">{isStaffOrAdmin ? "Critical" : "🔴 Critical"}</option>
                     </select>
                   </div>
                 </div>
 
                 <div className="form-group">
-                  <label htmlFor="type">Incident Type *</label>
-                  <div className="input-with-icon">
-                    <span className="icon">🛡️</span>
+                  <label htmlFor="type">{isStaffOrAdmin ? "Incident Type *" : "🛡️ Incident Type *"}</label>
+                  <div className={isStaffOrAdmin ? "input-with-icon clean-input" : "input-with-icon"}>
+                    {!isStaffOrAdmin && <span className="icon">🛡️</span>}
                     <select
                       id="type"
                       name="type"
@@ -208,12 +211,12 @@ function ReportIncident() {
                       onChange={handleChange}
                       disabled={loading}
                     >
-                      <option value="Security">Security</option>
-                      <option value="Academic">Academic</option>
-                      <option value="Infrastructure">Infrastructure</option>
-                      <option value="Behavioral">Behavioral</option>
-                      <option value="Harassment">Harassment</option>
-                      <option value="Other">Other</option>
+                      <option value="Security">{isStaffOrAdmin ? "Security" : "🛡️ Security"}</option>
+                      <option value="Academic">{isStaffOrAdmin ? "Academic" : "🎓 Academic"}</option>
+                      <option value="Infrastructure">{isStaffOrAdmin ? "Infrastructure" : "🏢 Infrastructure"}</option>
+                      <option value="Behavioral">{isStaffOrAdmin ? "Behavioral" : "⚠️ Behavioral"}</option>
+                      <option value="Harassment">{isStaffOrAdmin ? "Harassment" : "🚫 Harassment"}</option>
+                      <option value="Other">{isStaffOrAdmin ? "Other" : "📦 Other"}</option>
                     </select>
                   </div>
                 </div>
@@ -221,9 +224,9 @@ function ReportIncident() {
 
               {/* 3. Location of Occurrence */}
               <div className="form-group">
-                <label htmlFor="location">Location of Occurrence *</label>
-                <div className="input-with-icon">
-                  <span className="icon">📍</span>
+                <label htmlFor="location">{isStaffOrAdmin ? "Location of Occurrence *" : "📍 Location of Occurrence *"}</label>
+                <div className={isStaffOrAdmin ? "input-with-icon clean-input" : "input-with-icon"}>
+                  {!isStaffOrAdmin && <span className="icon">📍</span>}
                   <input
                     type="text"
                     id="location"
@@ -240,9 +243,9 @@ function ReportIncident() {
               {/* 4. Date of Incident & Title Row */}
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
                 <div className="form-group">
-                  <label htmlFor="incidentDate">Date of Incident *</label>
-                  <div className="input-with-icon">
-                    <span className="icon">📅</span>
+                  <label htmlFor="incidentDate">{isStaffOrAdmin ? "Date of Incident *" : "📅 Date of Incident *"}</label>
+                  <div className={isStaffOrAdmin ? "input-with-icon clean-input" : "input-with-icon"}>
+                    {!isStaffOrAdmin && <span className="icon">📅</span>}
                     <input
                       type="date"
                       id="incidentDate"
@@ -255,9 +258,9 @@ function ReportIncident() {
                 </div>
 
                 <div className="form-group">
-                  <label htmlFor="title">Incident Title (Optional)</label>
-                  <div className="input-with-icon">
-                    <span className="icon">📌</span>
+                  <label htmlFor="title">{isStaffOrAdmin ? "Incident Title (Optional)" : "📌 Incident Title (Optional)"}</label>
+                  <div className={isStaffOrAdmin ? "input-with-icon clean-input" : "input-with-icon"}>
+                    {!isStaffOrAdmin && <span className="icon">📌</span>}
                     <input
                       type="text"
                       id="title"
@@ -273,9 +276,9 @@ function ReportIncident() {
 
               {/* 5. Incident Description */}
               <div className="form-group">
-                <label htmlFor="description">Incident Description *</label>
-                <div className="input-with-icon textarea-wrapper">
-                  <span className="icon textarea-icon">📝</span>
+                <label htmlFor="description">{isStaffOrAdmin ? "Incident Description *" : "📝 Incident Description *"}</label>
+                <div className={isStaffOrAdmin ? "input-with-icon textarea-wrapper clean-input" : "input-with-icon textarea-wrapper"}>
+                  {!isStaffOrAdmin && <span className="icon textarea-icon">📝</span>}
                   <textarea
                     id="description"
                     name="description"
@@ -299,7 +302,7 @@ function ReportIncident() {
                     onChange={handleChange}
                     disabled={loading}
                   />
-                  <span>Submit Anonymously</span>
+                  <span>{isStaffOrAdmin ? "Submit Anonymously" : "🔒 Submit Anonymously"}</span>
                 </label>
                 <span className="info-tooltip" title="Your personal identity will be stripped from staff/admin views">ⓘ</span>
               </div>
@@ -313,7 +316,11 @@ function ReportIncident() {
 
               <div className="form-actions">
                 <button type="submit" className="submit-btn" disabled={loading}>
-                  {loading ? "Submitting Report..." : "Submit Incident Report"}
+                  {loading
+                    ? "Submitting Report..."
+                    : isStaffOrAdmin
+                    ? "Submit Incident Report"
+                    : "🚀 Submit Incident Report"}
                 </button>
               </div>
             </form>

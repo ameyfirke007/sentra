@@ -521,7 +521,7 @@ function StudentDashboard() {
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "14px" }}>
                     <div className="form-group">
                       <label style={{ fontSize: "13px", fontWeight: 600, color: "#334155", display: "block", marginBottom: "6px" }}>
-                        Incident Category *
+                        🏷️ Incident Category *
                       </label>
                       <select
                         name="category"
@@ -533,19 +533,19 @@ function StudentDashboard() {
                         style={{ width: "100%" }}
                       >
                         <option value="">Select Category</option>
-                        <option value="Bullying">Bullying</option>
-                        <option value="Harassment">Harassment</option>
-                        <option value="Safety">Safety Hazard</option>
-                        <option value="Theft">Theft / Property Damage</option>
-                        <option value="Cyberbullying">Cyberbullying</option>
-                        <option value="Academic Misconduct">Academic Misconduct</option>
-                        <option value="Others">Others</option>
+                        <option value="Bullying">🚫 Bullying</option>
+                        <option value="Harassment">⚠️ Harassment</option>
+                        <option value="Safety">🚨 Safety Hazard</option>
+                        <option value="Theft">📦 Theft / Property Damage</option>
+                        <option value="Cyberbullying">💻 Cyberbullying</option>
+                        <option value="Academic Misconduct">📚 Academic Misconduct</option>
+                        <option value="Others">❓ Others</option>
                       </select>
                     </div>
 
                     <div className="form-group">
                       <label style={{ fontSize: "13px", fontWeight: 600, color: "#334155", display: "block", marginBottom: "6px" }}>
-                        Priority Level *
+                        ⚡ Priority Level *
                       </label>
                       <select
                         name="priority"
@@ -555,10 +555,10 @@ function StudentDashboard() {
                         className="sentra-select"
                         style={{ width: "100%" }}
                       >
-                        <option value="Low">Low</option>
-                        <option value="Medium">Medium</option>
-                        <option value="High">High</option>
-                        <option value="Critical">Critical</option>
+                        <option value="Low">🟢 Low</option>
+                        <option value="Medium">🟡 Medium</option>
+                        <option value="High">🟠 High</option>
+                        <option value="Critical">🔴 Critical</option>
                       </select>
                     </div>
                   </div>
@@ -566,7 +566,7 @@ function StudentDashboard() {
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "14px" }}>
                     <div className="form-group">
                       <label style={{ fontSize: "13px", fontWeight: 600, color: "#334155", display: "block", marginBottom: "6px" }}>
-                        Incident Type *
+                        🛡️ Incident Type *
                       </label>
                       <select
                         name="type"
@@ -576,18 +576,18 @@ function StudentDashboard() {
                         className="sentra-select"
                         style={{ width: "100%" }}
                       >
-                        <option value="Security">Security</option>
-                        <option value="Academic">Academic</option>
-                        <option value="Infrastructure">Infrastructure</option>
-                        <option value="Behavioral">Behavioral</option>
-                        <option value="Harassment">Harassment</option>
-                        <option value="Other">Other</option>
+                        <option value="Security">🛡️ Security</option>
+                        <option value="Academic">🎓 Academic</option>
+                        <option value="Infrastructure">🏢 Infrastructure</option>
+                        <option value="Behavioral">⚠️ Behavioral</option>
+                        <option value="Harassment">🚫 Harassment</option>
+                        <option value="Other">📦 Other</option>
                       </select>
                     </div>
 
                     <div className="form-group">
                       <label style={{ fontSize: "13px", fontWeight: 600, color: "#334155", display: "block", marginBottom: "6px" }}>
-                        Date of Incident *
+                        📅 Date of Incident *
                       </label>
                       <input
                         type="date"
@@ -603,7 +603,7 @@ function StudentDashboard() {
 
                   <div className="form-group" style={{ marginBottom: "14px" }}>
                     <label style={{ fontSize: "13px", fontWeight: 600, color: "#334155", display: "block", marginBottom: "6px" }}>
-                        Location of Occurrence *
+                      📍 Location of Occurrence *
                     </label>
                     <input
                       type="text"
@@ -620,7 +620,7 @@ function StudentDashboard() {
 
                   <div className="form-group" style={{ marginBottom: "14px" }}>
                     <label style={{ fontSize: "13px", fontWeight: 600, color: "#334155", display: "block", marginBottom: "6px" }}>
-                      Incident Title (Optional)
+                      📌 Incident Title (Optional)
                     </label>
                     <input
                       type="text"
@@ -636,7 +636,7 @@ function StudentDashboard() {
 
                   <div className="form-group" style={{ marginBottom: "14px" }}>
                     <label style={{ fontSize: "13px", fontWeight: 600, color: "#334155", display: "block", marginBottom: "6px" }}>
-                      Incident Description *
+                      📝 Incident Description *
                     </label>
                     <textarea
                       name="description"
@@ -661,7 +661,7 @@ function StudentDashboard() {
                       disabled={submittingReport}
                     />
                     <label htmlFor="isAnonCheckbox" style={{ fontSize: "13px", color: "#334155", cursor: "pointer", fontWeight: 500 }}>
-                      Submit Anonymously (Identity stripped from officer & staff views)
+                      🔒 Submit Anonymously (Identity stripped from officer & staff views)
                     </label>
                   </div>
 
@@ -678,7 +678,7 @@ function StudentDashboard() {
                     disabled={submittingReport}
                     style={{ width: "100%", padding: "12px", fontSize: "15px", borderRadius: "8px", fontWeight: 600 }}
                   >
-                    {submittingReport ? "Submitting Incident Report..." : "Submit Incident Report"}
+                    {submittingReport ? "⏳ Submitting Incident Report..." : "🚀 Submit Incident Report"}
                   </button>
                 </form>
               )}

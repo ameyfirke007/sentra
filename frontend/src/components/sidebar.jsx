@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Logo from "./Logo";
 import { useAuth } from "../context/AuthContext";
@@ -180,6 +181,9 @@ function Sidebar({
             <Link
               to="/staff-dashboard"
               className={`nav-item ${location.pathname === "/staff-dashboard" ? "active" : ""}`}
+              onClick={() => {
+                if (window.innerWidth < 1024 && onClose) onClose();
+              }}
             >
               <span className="nav-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -193,6 +197,9 @@ function Sidebar({
             <Link
               to="/report-incident"
               className={`nav-item ${location.pathname === "/report-incident" ? "active" : ""}`}
+              onClick={() => {
+                if (window.innerWidth < 1024 && onClose) onClose();
+              }}
             >
               <span className="nav-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -206,6 +213,9 @@ function Sidebar({
             <Link
               to="/awareness"
               className={`nav-item ${location.pathname === "/awareness" ? "active" : ""}`}
+              onClick={() => {
+                if (window.innerWidth < 1024 && onClose) onClose();
+              }}
             >
               <span className="nav-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -213,7 +223,7 @@ function Sidebar({
                   <path d="M20 5.5C20 4.67 19.33 4 18.5 4H14C12.9 4 12 4.9 12 6V20C12 18.9 12.9 18 14 18H18.5C19.33 18 20 17.33 20 16.5V5.5Z" />
                 </svg>
               </span>
-              <span>Campus Awareness</span>
+              <span>Awareness Hub</span>
             </Link>
 
             <a
@@ -221,6 +231,7 @@ function Sidebar({
               className="nav-item"
               onClick={(e) => {
                 e.preventDefault();
+                if (window.innerWidth < 1024 && onClose) onClose();
                 document.getElementById("incident-center")?.scrollIntoView({ behavior: "smooth" });
               }}
             >
@@ -236,32 +247,12 @@ function Sidebar({
         )}
 
         {role === "admin" && (
-          <>
-            <Link
-              to="/admin-dashboard"
-              className={`nav-item ${location.pathname === "/admin-dashboard" ? "active" : ""}`}
-            >
-              <span className="nav-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M3 10.5L12 3L21 10.5V21H14.5V14H9.5V21H3V10.5Z" strokeLinejoin="round" />
-                </svg>
-              </span>
-              <span>Dashboard & Reports</span>
-            </Link>
-
-            <Link
-              to="/awareness"
-              className={`nav-item ${location.pathname === "/awareness" ? "active" : ""}`}
-            >
-              <span className="nav-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M4 5.5C4 4.67 4.67 4 5.5 4H10C11.1 4 12 4.9 12 6V20C12 18.9 11.1 18 10 18H5.5C4.67 18 4 17.33 4 16.5V5.5Z" />
-                  <path d="M20 5.5C20 4.67 19.33 4 18.5 4H14C12.9 4 12 4.9 12 6V20C12 18.9 12.9 18 14 18H18.5C19.33 18 20 17.33 20 16.5V5.5Z" />
-                </svg>
-              </span>
-              <span>Awareness Hub</span>
-            </Link>
-          </>
+          <AdminSidebarNav
+            activeTab={activeTab}
+            onSelectTab={onSelectTab}
+            onClose={onClose}
+            location={location}
+          />
         )}
 
         <div className="sidebar-divider" />
@@ -289,6 +280,128 @@ function Sidebar({
         </button>
       </nav>
     </aside>
+    </>
+  );
+}
+
+function AdminSidebarNav({ activeTab, onSelectTab, onClose, location }) {
+  const [userMgmtOpen, setUserMgmtOpen] = useState(
+    activeTab === "staff-mgmt" || activeTab === "student-mgmt"
+  );
+
+  const handleClick = (tabKey) => {
+    if (onSelectTab) {
+      onSelectTab(tabKey);
+    }
+    if (window.innerWidth < 1024 && onClose) {
+      onClose();
+    }
+  };
+
+  return (
+    <>
+      {/* Dashboard */}
+      <button
+        type="button"
+        onClick={() => handleClick("dashboard")}
+        className={`nav-item ${activeTab === "dashboard" || activeTab === "incidents" ? "active" : ""}`}
+        style={{ background: activeTab === "dashboard" || activeTab === "incidents" ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
+      >
+        <span className="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M3 10.5L12 3L21 10.5V21H14.5V14H9.5V21H3V10.5Z" strokeLinejoin="round" />
+          </svg>
+        </span>
+        <span>Dashboard</span>
+      </button>
+
+      {/* Incident Management */}
+      <button
+        type="button"
+        onClick={() => handleClick("incidents")}
+        className={`nav-item ${activeTab === "incidents" ? "active" : ""}`}
+        style={{ background: activeTab === "incidents" ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
+      >
+        <span className="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+        </span>
+        <span>Incident Management</span>
+      </button>
+
+      {/* User Management (collapsible) */}
+      <button
+        type="button"
+        onClick={() => setUserMgmtOpen((prev) => !prev)}
+        className={`nav-item ${activeTab === "staff-mgmt" || activeTab === "student-mgmt" ? "active" : ""}`}
+        style={{ background: activeTab === "staff-mgmt" || activeTab === "student-mgmt" ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center" }}
+      >
+        <span style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <span className="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+          </span>
+          <span>User Management</span>
+        </span>
+        <span style={{ fontSize: "12px", transition: "transform 0.2s", transform: userMgmtOpen ? "rotate(180deg)" : "rotate(0deg)" }}>▼</span>
+      </button>
+
+      {userMgmtOpen && (
+        <div style={{ paddingLeft: "20px" }}>
+          <button
+            type="button"
+            onClick={() => handleClick("staff-mgmt")}
+            className={`nav-item ${activeTab === "staff-mgmt" ? "active" : ""}`}
+            style={{ background: activeTab === "staff-mgmt" ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer", fontSize: "13px", padding: "8px 12px" }}
+          >
+            <span className="nav-icon" style={{ width: "18px", height: "18px" }}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="8.5" cy="7" r="4" />
+                <path d="M20 8v6M23 11h-6" />
+              </svg>
+            </span>
+            <span>Staff Management</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleClick("student-mgmt")}
+            className={`nav-item ${activeTab === "student-mgmt" ? "active" : ""}`}
+            style={{ background: activeTab === "student-mgmt" ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer", fontSize: "13px", padding: "8px 12px" }}
+          >
+            <span className="nav-icon" style={{ width: "18px", height: "18px" }}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            </span>
+            <span>Student Management</span>
+          </button>
+        </div>
+      )}
+
+      {/* Awareness Hub */}
+      <button
+        type="button"
+        onClick={() => {
+          window.location.href = "/awareness";
+        }}
+        className={`nav-item ${location.pathname === "/awareness" ? "active" : ""}`}
+        style={{ background: location.pathname === "/awareness" ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
+      >
+        <span className="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M4 5.5C4 4.67 4.67 4 5.5 4H10C11.1 4 12 4.9 12 6V20C12 18.9 11.1 18 10 18H5.5C4.67 18 4 17.33 4 16.5V5.5Z" />
+            <path d="M20 5.5C20 4.67 19.33 4 18.5 4H14C12.9 4 12 4.9 12 6V20C12 18.9 12.9 18 14 18H18.5C19.33 18 20 17.33 20 16.5V5.5Z" />
+          </svg>
+        </span>
+        <span>Awareness Hub</span>
+      </button>
     </>
   );
 }

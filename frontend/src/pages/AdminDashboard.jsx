@@ -16,6 +16,7 @@ function AdminDashboard() {
     inReview: 0,
     resolved: 0,
     categories: {},
+    intakeVsCleared: { intake: 0, cleared: 0, inProgress: 0 },
   });
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("All");
@@ -39,6 +40,7 @@ function AdminDashboard() {
   const [newUserRole, setNewUserRole] = useState("student");
   const [userActionMsg, setUserActionMsg] = useState("");
   const [userActionErr, setUserActionErr] = useState("");
+  const [userSearchQuery, setUserSearchQuery] = useState("");
 
   const fetchUsers = useCallback(async () => {
     try {
@@ -238,6 +240,17 @@ function AdminDashboard() {
         role="admin"
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
+        activeTab={activeTab}
+        onSelectTab={(tab) => {
+          if (tab === "dashboard") {
+            setActiveTab("incidents");
+          } else {
+            setActiveTab(tab);
+          }
+          if (tab === "staff-mgmt" || tab === "student-mgmt") {
+            fetchUsers();
+          }
+        }}
       />
 
       <div className="main-area">
@@ -249,48 +262,10 @@ function AdminDashboard() {
         />
 
         <main className="page-content">
-          {/* Admin Navigation Tabs */}
-          <div style={{ display: "flex", gap: "10px", marginBottom: "1.5rem" }}>
-            <button
-              onClick={() => setActiveTab("incidents")}
-              style={{
-                padding: "10px 20px",
-                fontSize: "14px",
-                fontWeight: 600,
-                borderRadius: "8px",
-                border: "none",
-                background: activeTab === "incidents" ? "#2563eb" : "white",
-                color: activeTab === "incidents" ? "white" : "#475569",
-                cursor: "pointer",
-                boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
-              }}
-            >
-              🛡️ Incident Management
-            </button>
-            <button
-              onClick={() => {
-                setActiveTab("users");
-                fetchUsers();
-              }}
-              style={{
-                padding: "10px 20px",
-                fontSize: "14px",
-                fontWeight: 600,
-                borderRadius: "8px",
-                border: "none",
-                background: activeTab === "users" ? "#2563eb" : "white",
-                color: activeTab === "users" ? "white" : "#475569",
-                cursor: "pointer",
-                boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
-              }}
-            >
-              👥 User Management (Admin Only)
-            </button>
-          </div>
 
-          {activeTab === "users" ? (
+          {(activeTab === "staff-mgmt" || activeTab === "student-mgmt") ? (
             /* ── User Management Section (Requirements 39 & 40) ── */
-            <div>
+            <div className="glass-mgmt-container">
               {userActionMsg && (
                 <div className="auth-success-banner" style={{ marginBottom: "1rem" }}>
                   ✓ {userActionMsg}
@@ -302,40 +277,47 @@ function AdminDashboard() {
                 </div>
               )}
 
-              {/* Quick Preset Buttons */}
-              <div style={{ display: "flex", gap: "10px", marginBottom: "1rem" }}>
-                <button
-                  className="btn-secondary"
-                  onClick={() => setNewUserRole("student")}
-                  style={{
-                    background: newUserRole === "student" ? "#e0e7ff" : "white",
-                    borderColor: newUserRole === "student" ? "#4338ca" : "#cbd5e1",
-                    color: newUserRole === "student" ? "#4338ca" : "#334155",
-                    fontWeight: 600,
-                  }}
-                >
-                  + Add Student
-                </button>
-                <button
-                  className="btn-secondary"
-                  onClick={() => setNewUserRole("staff")}
-                  style={{
-                    background: newUserRole === "staff" ? "#e0e7ff" : "white",
-                    borderColor: newUserRole === "staff" ? "#4338ca" : "#cbd5e1",
-                    color: newUserRole === "staff" ? "#4338ca" : "#334155",
-                    fontWeight: 600,
-                  }}
-                >
-                  + Add Staff
-                </button>
-              </div>
-
               {/* User Creation Form */}
               <div className="dashboard-card shadow-sm" style={{ marginBottom: "1.5rem" }}>
                 <h4 style={{ margin: "0 0 1rem 0", color: "#1e293b" }}>
-                  Create New {newUserRole === "student" ? "Student" : newUserRole === "staff" ? "Staff Member" : "User"}
+                  {activeTab === "staff-mgmt" ? "Register New Staff Member" : "Register New Student"}
                 </h4>
-                <form onSubmit={handleCreateUser}>
+                <form onSubmit={(e) => {
+                  e.preventDefault();
+                  const role = activeTab === "staff-mgmt" ? "staff" : "student";
+                  setNewUserRole(role);
+                  setUserActionMsg("");
+                  setUserActionErr("");
+
+                  if (!newUserName || !newUserUsername || !newUserEmail || !newUserPassword) {
+                    setUserActionErr("All fields are required.");
+                    return;
+                  }
+
+                  setActionLoading(true);
+                  API.post("/auth/admin/users", {
+                    name: newUserName,
+                    username: newUserUsername,
+                    email: newUserEmail,
+                    password: newUserPassword,
+                    role: role,
+                  })
+                    .then((res) => {
+                      setUserActionMsg(res.data.message || `Created ${role} successfully.`);
+                      setNewUserName("");
+                      setNewUserUsername("");
+                      setNewUserEmail("");
+                      setNewUserPassword("");
+                      fetchUsers();
+                    })
+                    .catch((err) => {
+                      console.error("Failed to create user:", err);
+                      setUserActionErr(err.response?.data?.message || "Failed to create user account.");
+                    })
+                    .finally(() => {
+                      setActionLoading(false);
+                    });
+                }}>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "12px", marginBottom: "12px" }}>
                     <div>
                       <label style={{ fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px" }}>Full Name *</label>
@@ -345,67 +327,59 @@ function AdminDashboard() {
                         value={newUserName}
                         onChange={(e) => setNewUserName(e.target.value)}
                         required
-                        style={{ width: "100%", padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px" }}
+                        className="sentra-input"
                       />
                     </div>
-                    <div>
-                      <label style={{ fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px" }}>Username *</label>
+                    <div className="user-form-field">
+                      <label>Username *</label>
                       <input
                         type="text"
                         placeholder="e.g. jdoe"
                         value={newUserUsername}
                         onChange={(e) => setNewUserUsername(e.target.value)}
                         required
-                        style={{ width: "100%", padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px" }}
+                        className="sentra-input"
                       />
                     </div>
-                    <div>
-                      <label style={{ fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px" }}>Gmail Address *</label>
+                    <div className="user-form-field">
+                      <label>Gmail Address *</label>
                       <input
                         type="email"
                         placeholder="e.g. jdoe@gmail.com"
                         value={newUserEmail}
                         onChange={(e) => setNewUserEmail(e.target.value)}
                         required
-                        style={{ width: "100%", padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px" }}
+                        className="sentra-input"
                       />
                     </div>
-                    <div>
-                      <label style={{ fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px" }}>Initial Password *</label>
+                    <div className="user-form-field">
+                      <label>Initial Password *</label>
                       <input
                         type="password"
                         placeholder="Min 6 characters"
                         value={newUserPassword}
                         onChange={(e) => setNewUserPassword(e.target.value)}
                         required
-                        style={{ width: "100%", padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px" }}
+                        className="sentra-input"
                       />
-                    </div>
-                    <div>
-                      <label style={{ fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px" }}>Role *</label>
-                      <select
-                        value={newUserRole}
-                        onChange={(e) => setNewUserRole(e.target.value)}
-                        style={{ width: "100%", padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", background: "white" }}
-                      >
-                        <option value="student">Student</option>
-                        <option value="staff">Staff</option>
-                        <option value="admin">Admin</option>
-                      </select>
                     </div>
                   </div>
                   <button type="submit" className="btn-primary" disabled={actionLoading}>
-                    {actionLoading ? "Creating..." : "Create Login"}
+                    {actionLoading ? "Creating..." : activeTab === "staff-mgmt" ? "Create Staff Account" : "Create Student Account"}
                   </button>
                 </form>
               </div>
 
-              {/* Users Table */}
+              {/* Filtered Users Table */}
               <div className="dashboard-card shadow-sm">
                 <div className="card-header-flex">
-                  <h3 className="card-heading">All Registered Users ({userList.length})</h3>
+                  <h3 className="card-heading">
+                    {activeTab === "staff-mgmt"
+                      ? `All Registered Staff (${userList.filter((u) => u.role === "staff" || u.role === "admin").length})`
+                      : `All Registered Students (${userList.filter((u) => u.role === "student").length})`}
+                  </h3>
                   <button className="btn-secondary" onClick={fetchUsers} disabled={userLoading}>
-                    {userLoading ? "Refreshing..." : "Refresh Users"}
+                    {userLoading ? "Refreshing..." : "Refresh"}
                   </button>
                 </div>
 
@@ -421,7 +395,13 @@ function AdminDashboard() {
                       </tr>
                     </thead>
                     <tbody>
-                      {userList.map((u) => (
+                      {userList
+                        .filter((u) =>
+                          activeTab === "staff-mgmt"
+                            ? u.role === "staff" || u.role === "admin"
+                            : u.role === "student"
+                        )
+                        .map((u) => (
                         <tr key={u.id}>
                           <td><strong>{u.name}</strong></td>
                           <td>@{u.username}</td>
@@ -533,14 +513,14 @@ function AdminDashboard() {
                 >
                   <h3>Campus Incident Feed</h3>
 
-                  <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                  <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "nowrap" }}>
                     <input
                       type="text"
                       placeholder="Search ref ID or title..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       className="sentra-input"
-                      style={{ maxWidth: "260px" }}
+                      style={{ width: "240px", flexShrink: 0, margin: 0 }}
                     />
 
                     <StatusDropdown
@@ -637,6 +617,60 @@ function AdminDashboard() {
 
             {/* Right Side: Category Breakdown & Incident Details */}
             <div className="admin-right-col">
+              {/* Intake vs Cleared / Resolved (same as Staff Dashboard) */}
+              <div className="dashboard-card shadow-sm">
+                <h4 style={{ margin: "0 0 12px 0", color: "#1e293b", display: "flex", alignItems: "center", gap: "8px" }}>
+                  <span>📈</span> Intake vs Cleared / Resolved
+                </h4>
+                <p style={{ fontSize: "12px", color: "#64748b", margin: "0 0 1rem 0" }}>
+                  Comparison of incoming reports against closed investigations.
+                </p>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginTop: "1rem" }}>
+                  <div>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", marginBottom: "4px" }}>
+                      <span>Total Campus Intake</span>
+                      <strong>{stats.intakeVsCleared?.intake ?? stats.total} Cases</strong>
+                    </div>
+                    <div style={{ width: "100%", height: "12px", background: "#f1f5f9", borderRadius: "6px", overflow: "hidden" }}>
+                      <div style={{ width: "100%", height: "100%", background: "#6366f1" }} />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", marginBottom: "4px" }}>
+                      <span>Active In Progress / Review</span>
+                      <strong style={{ color: "#ea580c" }}>{stats.intakeVsCleared?.inProgress ?? stats.inReview} Cases</strong>
+                    </div>
+                    <div style={{ width: "100%", height: "12px", background: "#f1f5f9", borderRadius: "6px", overflow: "hidden" }}>
+                      <div
+                        style={{
+                          width: (stats.intakeVsCleared?.intake ?? stats.total) > 0 ? `${((stats.intakeVsCleared?.inProgress ?? stats.inReview) / (stats.intakeVsCleared?.intake ?? stats.total)) * 100}%` : "0%",
+                          height: "100%",
+                          background: "#f97316",
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", marginBottom: "4px" }}>
+                      <span>Resolved & Cleared</span>
+                      <strong style={{ color: "#16a34a" }}>{stats.intakeVsCleared?.cleared ?? stats.resolved} Cases</strong>
+                    </div>
+                    <div style={{ width: "100%", height: "12px", background: "#f1f5f9", borderRadius: "6px", overflow: "hidden" }}>
+                      <div
+                        style={{
+                          width: (stats.intakeVsCleared?.intake ?? stats.total) > 0 ? `${((stats.intakeVsCleared?.cleared ?? stats.resolved) / (stats.intakeVsCleared?.intake ?? stats.total)) * 100}%` : "0%",
+                          height: "100%",
+                          background: "#22c55e",
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               {/* Category Breakdown Card */}
               <div className="dashboard-card chart-card">
                 <h3>Reports by Category</h3>
@@ -669,136 +703,147 @@ function AdminDashboard() {
                 </div>
               </div>
 
-              {/* Selected Incident Drawer / Triage Card */}
+              {/* Centered Incident Details & Triage Modal */}
               {selectedIncident && (
-                <div className="dashboard-card shadow-sm mt-4" style={{ borderLeft: "4px solid #4f46e5" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <h3 style={{ margin: 0 }}>Incident Details</h3>
-                    <button
-                      onClick={() => setSelectedIncident(null)}
-                      style={{ background: "none", border: "none", cursor: "pointer", fontSize: "1.2rem" }}
-                    >
-                      ✕
-                    </button>
-                  </div>
-
-                  <div style={{ marginTop: "1rem", fontSize: "0.9rem" }}>
-                    <p><strong>Ref ID:</strong> {selectedIncident.referenceId}</p>
-                    <p><strong>Title:</strong> {selectedIncident.title}</p>
-                    <p><strong>Category:</strong> {selectedIncident.category}</p>
-                    <p><strong>Location:</strong> {selectedIncident.location}</p>
-                    <p><strong>Description:</strong> {selectedIncident.description}</p>
-                    <p>
-                      <strong>Current Status:</strong>{" "}
-                      <span className={`status-badge ${getStatusColor(selectedIncident.status)}`}>
-                        {normalizeStatus(selectedIncident.status)}
-                      </span>
-                    </p>
-                    <p><strong>Assigned To:</strong> {selectedIncident.assignedTo || "Unassigned"}</p>
-
-                    {selectedIncident.attachments && selectedIncident.attachments.length > 0 && (
-                      <div style={{ marginTop: "0.8rem", padding: "0.8rem", background: "#f8fafc", borderRadius: "6px", border: "1px solid #e2e8f0" }}>
-                        <strong>Attachment:</strong>
-                        {selectedIncident.attachments.map((att, index) => (
-                          <div key={index} style={{ marginTop: "0.4rem" }}>
-                            <a
-                              href={`http://localhost:5000${att.path}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              style={{ color: "#4f46e5", fontWeight: 500, wordBreak: "break-all" }}
-                            >
-                              📎 {att.originalName || att.filename || "View Attachment"}
-                            </a>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {selectedIncident.outcome?.summary && (
-                      <div style={{ background: "#f0fdf4", padding: "0.8rem", borderRadius: "6px", marginTop: "0.8rem" }}>
-                        <p style={{ margin: 0, color: "#166534" }}><strong>Outcome:</strong> {selectedIncident.outcome.summary}</p>
-                        {selectedIncident.outcome.actionTaken && (
-                          <p style={{ margin: 0, color: "#166534", marginTop: "0.4rem" }}>
-                            <strong>Action:</strong> {selectedIncident.outcome.actionTaken}
-                          </p>
-                        )}
-                      </div>
-                    )}
-
-                    <hr style={{ margin: "1rem 0", border: "none", borderTop: "1px solid #e2e8f0" }} />
-
-                    {/* Quick Status Change */}
-                    <p style={{ fontWeight: 600, marginBottom: "0.5rem" }}>Update Status:</p>
-                    <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1rem" }}>
+                <div className="modal-overlay" onClick={() => setSelectedIncident(null)}>
+                  <div
+                    className="modal-content"
+                    onClick={(e) => e.stopPropagation()}
+                    style={{ maxWidth: "620px", padding: "24px", overflowY: "auto", maxHeight: "90vh" }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: "12px", borderBottom: "1px solid #f1f5f9" }}>
+                      <h3 style={{ margin: 0, fontSize: "1.2rem", color: "#0f172a" }}>Incident Details & Triage</h3>
                       <button
-                        onClick={() => handleUpdateStatus(selectedIncident._id, "Pending")}
-                        disabled={actionLoading}
-                        style={{ padding: "0.3rem 0.6rem", background: "#fef3c7", border: "1px solid #f59e0b", borderRadius: "4px", cursor: "pointer" }}
+                        className="close-btn"
+                        onClick={() => setSelectedIncident(null)}
+                        style={{ background: "#f1f5f9", border: "1px solid #e2e8f0", borderRadius: "8px", width: "32px", height: "32px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
                       >
-                        Pending
-                      </button>
-                      <button
-                        onClick={() => handleUpdateStatus(selectedIncident._id, "In Review")}
-                        disabled={actionLoading}
-                        style={{ padding: "0.3rem 0.6rem", background: "#e0e7ff", border: "1px solid #4f46e5", borderRadius: "4px", cursor: "pointer" }}
-                      >
-                        In Review
-                      </button>
-                      <button
-                        onClick={() => handleUpdateStatus(selectedIncident._id, "Resolved")}
-                        disabled={actionLoading}
-                        style={{ padding: "0.3rem 0.6rem", background: "#d1fae5", border: "1px solid #10b981", borderRadius: "4px", cursor: "pointer" }}
-                      >
-                        Resolved
+                        ✕
                       </button>
                     </div>
 
-                    {/* Assign Investigator Form */}
-                    <form onSubmit={handleAssign} style={{ marginBottom: "1rem" }}>
-                      <p style={{ fontWeight: 600, marginBottom: "0.3rem" }}>Assign Investigator / Team:</p>
-                      <div style={{ display: "flex", gap: "0.5rem" }}>
+                    <div style={{ marginTop: "1rem", fontSize: "0.92rem", color: "#334155" }}>
+                      <p><strong>Ref ID:</strong> <span style={{ color: "#2563eb", fontWeight: 600 }}>{selectedIncident.referenceId}</span></p>
+                      <p><strong>Title:</strong> {selectedIncident.title}</p>
+                      <p><strong>Category:</strong> {selectedIncident.category}</p>
+                      <p><strong>Location:</strong> {selectedIncident.location}</p>
+                      <p><strong>Description:</strong> {selectedIncident.description}</p>
+                      <p>
+                        <strong>Current Status:</strong>{" "}
+                        <span className={`status-badge ${getStatusColor(selectedIncident.status)}`}>
+                          {normalizeStatus(selectedIncident.status)}
+                        </span>
+                      </p>
+                      <p><strong>Assigned To:</strong> {selectedIncident.assignedTo || "Unassigned"}</p>
+
+                      {selectedIncident.attachments && selectedIncident.attachments.length > 0 && (
+                        <div style={{ marginTop: "0.8rem", padding: "0.8rem", background: "#f8fafc", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
+                          <strong>Attachment:</strong>
+                          {selectedIncident.attachments.map((att, index) => (
+                            <div key={index} style={{ marginTop: "0.4rem" }}>
+                              <a
+                                href={`http://localhost:5000${att.path}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{ color: "#2563eb", fontWeight: 500, wordBreak: "break-all" }}
+                              >
+                                📎 {att.originalName || att.filename || "View Attachment"}
+                              </a>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {selectedIncident.outcome?.summary && (
+                        <div style={{ background: "#f0fdf4", padding: "0.8rem", borderRadius: "8px", marginTop: "0.8rem", border: "1px solid #bbf7d0" }}>
+                          <p style={{ margin: 0, color: "#166534" }}><strong>Outcome:</strong> {selectedIncident.outcome.summary}</p>
+                          {selectedIncident.outcome.actionTaken && (
+                            <p style={{ margin: 0, color: "#166534", marginTop: "0.4rem" }}>
+                              <strong>Action:</strong> {selectedIncident.outcome.actionTaken}
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      <hr style={{ margin: "1rem 0", border: "none", borderTop: "1px solid #e2e8f0" }} />
+
+                      {/* Quick Status Change */}
+                      <p style={{ fontWeight: 600, marginBottom: "0.5rem" }}>Update Status:</p>
+                      <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1rem" }}>
+                        <button
+                          onClick={() => handleUpdateStatus(selectedIncident._id, "Pending")}
+                          disabled={actionLoading}
+                          style={{ padding: "0.4rem 0.8rem", background: "#fef3c7", border: "1px solid #f59e0b", color: "#92400e", borderRadius: "6px", cursor: "pointer", fontWeight: 600 }}
+                        >
+                          Pending
+                        </button>
+                        <button
+                          onClick={() => handleUpdateStatus(selectedIncident._id, "In Review")}
+                          disabled={actionLoading}
+                          style={{ padding: "0.4rem 0.8rem", background: "#e0e7ff", border: "1px solid #4f46e5", color: "#3730a3", borderRadius: "6px", cursor: "pointer", fontWeight: 600 }}
+                        >
+                          In Review
+                        </button>
+                        <button
+                          onClick={() => handleUpdateStatus(selectedIncident._id, "Resolved")}
+                          disabled={actionLoading}
+                          style={{ padding: "0.4rem 0.8rem", background: "#d1fae5", border: "1px solid #10b981", color: "#065f46", borderRadius: "6px", cursor: "pointer", fontWeight: 600 }}
+                        >
+                          Resolved
+                        </button>
+                      </div>
+
+                      {/* Assign Investigator Form */}
+                      <form onSubmit={handleAssign} style={{ marginBottom: "1rem" }}>
+                        <p style={{ fontWeight: 600, marginBottom: "0.3rem" }}>Assign Investigator / Team:</p>
+                        <div style={{ display: "flex", gap: "0.5rem" }}>
+                          <input
+                            type="text"
+                            placeholder="e.g. Campus Security"
+                            value={assigneeName}
+                            onChange={(e) => setAssigneeName(e.target.value)}
+                            className="sentra-input"
+                            style={{ flex: 1 }}
+                          />
+                          <button
+                            type="submit"
+                            className="btn-primary"
+                            disabled={actionLoading || !assigneeName.trim()}
+                          >
+                            Assign
+                          </button>
+                        </div>
+                      </form>
+
+                      {/* Resolve with Outcome Form */}
+                      <form onSubmit={handleResolveOutcome}>
+                        <p style={{ fontWeight: 600, marginBottom: "0.3rem" }}>Record Final Outcome & Resolve:</p>
+                        <textarea
+                          rows="2"
+                          placeholder="Resolution summary (e.g. Disciplinary action taken)..."
+                          value={outcomeSummary}
+                          onChange={(e) => setOutcomeSummary(e.target.value)}
+                          className="sentra-input"
+                          style={{ width: "100%", marginBottom: "0.5rem" }}
+                        />
                         <input
                           type="text"
-                          placeholder="e.g. Campus Security"
-                          value={assigneeName}
-                          onChange={(e) => setAssigneeName(e.target.value)}
-                          style={{ flex: 1, padding: "0.4rem", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                          placeholder="Action taken (optional)..."
+                          value={outcomeAction}
+                          onChange={(e) => setOutcomeAction(e.target.value)}
+                          className="sentra-input"
+                          style={{ width: "100%", marginBottom: "0.5rem" }}
                         />
                         <button
                           type="submit"
-                          disabled={actionLoading || !assigneeName.trim()}
-                          style={{ padding: "0.4rem 0.8rem", background: "#4f46e5", color: "#fff", border: "none", borderRadius: "4px", cursor: "pointer" }}
+                          className="btn-primary"
+                          disabled={actionLoading || !outcomeSummary.trim()}
+                          style={{ width: "100%", background: "#059669", borderColor: "#047857" }}
                         >
-                          Assign
+                          Record Outcome & Close
                         </button>
-                      </div>
-                    </form>
-
-                    {/* Resolve with Outcome Form */}
-                    <form onSubmit={handleResolveOutcome}>
-                      <p style={{ fontWeight: 600, marginBottom: "0.3rem" }}>Record Final Outcome & Resolve:</p>
-                      <textarea
-                        rows="2"
-                        placeholder="Resolution summary (e.g. Disciplinary action taken)..."
-                        value={outcomeSummary}
-                        onChange={(e) => setOutcomeSummary(e.target.value)}
-                        style={{ width: "100%", padding: "0.4rem", border: "1px solid #cbd5e1", borderRadius: "4px", marginBottom: "0.5rem" }}
-                      />
-                      <input
-                        type="text"
-                        placeholder="Action taken (optional)..."
-                        value={outcomeAction}
-                        onChange={(e) => setOutcomeAction(e.target.value)}
-                        style={{ width: "100%", padding: "0.4rem", border: "1px solid #cbd5e1", borderRadius: "4px", marginBottom: "0.5rem" }}
-                      />
-                      <button
-                        type="submit"
-                        disabled={actionLoading || !outcomeSummary.trim()}
-                        style={{ width: "100%", padding: "0.5rem", background: "#059669", color: "#fff", border: "none", borderRadius: "4px", cursor: "pointer", fontWeight: 600 }}
-                      >
-                        Record Outcome & Close
-                      </button>
-                    </form>
+                      </form>
+                    </div>
                   </div>
                 </div>
               )}
