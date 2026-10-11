@@ -147,40 +147,6 @@ function Register() {
           </div>
         </div>
 
-        <div className="form-group">
-          <label htmlFor="role">Role</label>
-          <div className="input-wrapper">
-            <span className="input-icon">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-              </svg>
-            </span>
-            <select
-              id="role"
-              name="role"
-              value={form.role}
-              onChange={handleChange}
-              disabled={loading}
-              style={{
-                width: "100%",
-                padding: "10px 12px 10px 38px",
-                border: "1px solid #cbd5e1",
-                borderRadius: "8px",
-                fontSize: "14px",
-                background: "white",
-                color: "#1e293b",
-                fontWeight: "500",
-              }}
-            >
-              <option value="student">Student</option>
-              <option value="staff">Staff</option>
-              <option value="admin">Admin</option>
-            </select>
-          </div>
-        </div>
 
         <div className="form-group">
           <label htmlFor="password">Password</label>

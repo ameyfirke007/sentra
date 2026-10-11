@@ -36,6 +36,11 @@ const userSchema = new mongoose.Schema(
       enum: ["student", "staff", "admin"],
       default: "student",
     },
+
+    lastLogin: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,

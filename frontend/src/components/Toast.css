@@ -1,0 +1,139 @@
+/* ─────────────────────────────────────────────────────────────
+   SENTRA FLOATING POPUP NOTIFICATION SYSTEM (TOAST)
+   Strict Requirements:
+   - Floating top-right corner
+   - Auto-disappears after 3–5 seconds
+   - No close button, no cross icon
+   - No progress bar, no countdown line
+   - No dashboard layout shift (fixed overlay)
+   - Stacks neatly with slide-in & fade-out animations
+   ───────────────────────────────────────────────────────────── */
+
+.sentra-toast-container {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 999999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+  max-width: 380px;
+  width: calc(100% - 48px);
+}
+
+.sentra-toast-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  background: #ffffff;
+  border-radius: 10px;
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 4px 6px -2px rgba(15, 23, 42, 0.05);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #1e293b;
+  box-sizing: border-box;
+  animation: sentraToastSlideIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+  border-left-width: 4px;
+  border-left-style: solid;
+}
+
+.sentra-toast-item.exiting {
+  animation: sentraToastFadeOut 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Success Type */
+.sentra-toast-item.toast-success {
+  border: 1px solid #dcfce7;
+  border-left: 4px solid #16a34a;
+}
+
+.sentra-toast-icon.icon-success {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #dcfce7;
+  color: #16a34a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Error Type */
+.sentra-toast-item.toast-error {
+  border: 1px solid #fee2e2;
+  border-left: 4px solid #dc2626;
+}
+
+.sentra-toast-icon.icon-error {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fee2e2;
+  color: #dc2626;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Info Type */
+.sentra-toast-item.toast-info {
+  border: 1px solid #dbeafe;
+  border-left: 4px solid #2563eb;
+}
+
+.sentra-toast-icon.icon-info {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #dbeafe;
+  color: #2563eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sentra-toast-message {
+  flex: 1;
+  word-break: break-word;
+}
+
+/* Animations */
+@keyframes sentraToastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(36px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes sentraToastFadeOut {
+  from {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+}
+
+@media (max-width: 640px) {
+  .sentra-toast-container {
+    top: 16px;
+    right: 16px;
+    left: 16px;
+    width: auto;
+    max-width: none;
+  }
+}

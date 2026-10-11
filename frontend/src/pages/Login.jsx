@@ -1,29 +1,35 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import AuthLayout from "../components/AuthLayout";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
+  const { showSuccess } = useToast();
 
   // If the user was redirected here from a protected action, reason may be set
   const from = location.state?.from || null;
   const reason = location.state?.reason || null;
   const initialSuccess = location.state?.message || "";
 
+  useEffect(() => {
+    if (initialSuccess) {
+      showSuccess(initialSuccess);
+    }
+  }, [initialSuccess, showSuccess]);
+
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
-  const [successMessage, setSuccessMessage] = useState(initialSuccess);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
-    setSuccessMessage("");
 
     if (!identifier.trim() || !password) {
       setError("Please enter your Gmail / Username and password.");
@@ -51,12 +57,49 @@ function Login() {
       }
 
       // Redirect according to authenticated role
-      if (from && from !== "/login") {
-        navigate(from, { replace: true });
-      } else if (result.role === "admin") {
+      const role = result.role || result.user?.role;
+      const username = (result.user?.username || identifier || "").toLowerCase().trim();
+      const email = (result.user?.email || "").toLowerCase().trim();
+      const name = (result.user?.name || "").toLowerCase().trim();
+
+      const staffUsernames = [
+        "amit.sharma",
+        "priya.deshmukh",
+        "rahul.patil",
+        "sneha.kulkarni",
+        "anjali.mehta",
+        "rohan.shah",
+        "neha.joshi",
+        "karan.singh",
+        "pooja.more",
+        "sagar.jadhav",
+      ];
+
+      // 1. If user is admin or admin.sentra@gmail.com -> Admin Dashboard
+      if (
+        role === "admin" ||
+        username === "admin" ||
+        email === "admin.sentra@gmail.com" ||
+        identifier.toLowerCase().trim() === "admin" ||
+        identifier.toLowerCase().trim() === "admin.sentra@gmail.com"
+      ) {
         navigate("/admin-dashboard", { replace: true });
-      } else if (result.role === "staff") {
+      }
+      // 2. If user is prof or staff -> Staff Dashboard
+      else if (
+        role === "staff" ||
+        staffUsernames.includes(username) ||
+        staffUsernames.includes(identifier.toLowerCase().trim()) ||
+        name.includes("prof") ||
+        username.includes("prof") ||
+        email.includes("prof") ||
+        identifier.toLowerCase().trim().includes("prof")
+      ) {
         navigate("/staff-dashboard", { replace: true });
+      }
+      // 3. Otherwise student (preserve from if filing a report etc.)
+      else if (from && from !== "/login" && !from.includes("dashboard")) {
+        navigate(from, { replace: true });
       } else {
         navigate("/student-dashboard", { replace: true });
       }
@@ -70,23 +113,12 @@ function Login() {
     <AuthLayout title="Login" subtitle="Access your Sentra dashboard">
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         {/* Notice when redirected from a protected action */}
-        {reason === "report" && !error && !successMessage && (
+        {reason === "report" && !error && (
           <div className="auth-notice-banner">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
             </svg>
             Please log in to submit an incident report.
-          </div>
-        )}
-
-        {/* Success notification banner */}
-        {successMessage && (
-          <div className="auth-success-banner">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-              <polyline points="22 4 12 14.01 9 11.01" />
-            </svg>
-            {successMessage}
           </div>
         )}
 

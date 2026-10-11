@@ -10,6 +10,8 @@ function Sidebar({
   onProfileClick,
   isOpen = false,
   onClose,
+  staffCount,
+  studentCount,
 }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -23,12 +25,15 @@ function Sidebar({
       const target = role === "admin" ? "/admin-dashboard" : role === "staff" ? "/staff-dashboard" : "/student-dashboard";
       navigate(target);
     }
-    if (window.innerWidth < 1024 && onClose) {
+    if (onClose) {
       onClose();
     }
   };
 
   const handleLogout = async () => {
+    if (onClose) {
+      onClose();
+    }
     await logout();
     navigate("/", { replace: true });
   };
@@ -44,9 +49,14 @@ function Sidebar({
     if (onSelectTab) {
       e.preventDefault();
       onSelectTab(tabKey);
-      if (window.innerWidth < 1024 && onClose) {
+      if (onClose) {
         onClose();
       }
+    } else if (routePath) {
+      if (onClose) {
+        onClose();
+      }
+      navigate(routePath);
     }
   };
 
@@ -89,202 +99,202 @@ function Sidebar({
           )}
         </div>
 
-      <nav className="sidebar-nav">
-        {role === "student" && (
-          <>
-            {/* 1. Dashboard */}
-            <button
-              type="button"
-              onClick={(e) => handleItemClick(e, "dashboard", "/student-dashboard")}
-              className={`nav-item ${isTabActive("dashboard", "/student-dashboard") ? "active" : ""}`}
-              style={{ background: isTabActive("dashboard", "/student-dashboard") ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
-            >
-              <span className="nav-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M3 10.5L12 3L21 10.5V21H14.5V14H9.5V21H3V10.5Z" strokeLinejoin="round" />
-                </svg>
-              </span>
-              <span>Dashboard</span>
-            </button>
+        <nav className="sidebar-nav">
+          {role === "student" && (
+            <>
+              {/* 1. Dashboard */}
+              <button
+                type="button"
+                onClick={(e) => handleItemClick(e, "dashboard", "/student-dashboard")}
+                className={`nav-item ${isTabActive("dashboard", "/student-dashboard") ? "active" : ""}`}
+                style={{ background: isTabActive("dashboard", "/student-dashboard") ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
+              >
+                <span className="nav-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M3 10.5L12 3L21 10.5V21H14.5V14H9.5V21H3V10.5Z" strokeLinejoin="round" />
+                  </svg>
+                </span>
+                <span>Dashboard</span>
+              </button>
 
-            {/* 2. Report Incident */}
-            <button
-              type="button"
-              onClick={(e) => handleItemClick(e, "report", "/report-incident")}
-              className={`nav-item ${isTabActive("report", "/report-incident") ? "active" : ""}`}
-              style={{ background: isTabActive("report", "/report-incident") ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
-            >
-              <span className="nav-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="5" y="3" width="14" height="18" rx="2" />
-                  <circle cx="12" cy="9" r="2" />
-                  <path d="M9 16H15" strokeLinecap="round" />
-                </svg>
-              </span>
-              <span>Report Incident</span>
-            </button>
+              {/* 2. Report Incident */}
+              <button
+                type="button"
+                onClick={(e) => handleItemClick(e, "report", "/report-incident")}
+                className={`nav-item ${isTabActive("report", "/report-incident") ? "active" : ""}`}
+                style={{ background: isTabActive("report", "/report-incident") ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
+              >
+                <span className="nav-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <rect x="5" y="3" width="14" height="18" rx="2" />
+                    <circle cx="12" cy="9" r="2" />
+                    <path d="M9 16H15" strokeLinecap="round" />
+                  </svg>
+                </span>
+                <span>Report Incident</span>
+              </button>
 
-            {/* 3. My Reports */}
-            <button
-              type="button"
-              onClick={(e) => handleItemClick(e, "reports", "/student-dashboard")}
-              className={`nav-item ${isTabActive("reports", "/student-dashboard") ? "active" : ""}`}
-              style={{ background: isTabActive("reports", "/student-dashboard") ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
-            >
-              <span className="nav-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="5" y="3" width="14" height="18" rx="2" />
-                  <path d="M9 8H15M9 12H15M9 16H13" strokeLinecap="round" />
-                </svg>
-              </span>
-              <span>My Reports</span>
-            </button>
+              {/* 3. My Reports */}
+              <button
+                type="button"
+                onClick={(e) => handleItemClick(e, "reports", "/student-dashboard")}
+                className={`nav-item ${isTabActive("reports", "/student-dashboard") ? "active" : ""}`}
+                style={{ background: isTabActive("reports", "/student-dashboard") ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
+              >
+                <span className="nav-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <rect x="5" y="3" width="14" height="18" rx="2" />
+                    <path d="M9 8H15M9 12H15M9 16H13" strokeLinecap="round" />
+                  </svg>
+                </span>
+                <span>My Reports</span>
+              </button>
 
-            {/* 4. Awareness Hub */}
-            <button
-              type="button"
-              onClick={(e) => handleItemClick(e, "awareness", "/awareness")}
-              className={`nav-item ${isTabActive("awareness", "/awareness") ? "active" : ""}`}
-              style={{ background: isTabActive("awareness", "/awareness") ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
-            >
-              <span className="nav-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M4 5.5C4 4.67 4.67 4 5.5 4H10C11.1 4 12 4.9 12 6V20C12 18.9 11.1 18 10 18H5.5C4.67 18 4 17.33 4 16.5V5.5Z" />
-                  <path d="M20 5.5C20 4.67 19.33 4 18.5 4H14C12.9 4 12 4.9 12 6V20C12 18.9 12.9 18 14 18H18.5C19.33 18 20 17.33 20 16.5V5.5Z" />
-                </svg>
-              </span>
-              <span>Awareness Hub</span>
-            </button>
+              {/* 4. Awareness Hub */}
+              <button
+                type="button"
+                onClick={(e) => handleItemClick(e, "awareness", "/awareness")}
+                className={`nav-item ${isTabActive("awareness", "/awareness") ? "active" : ""}`}
+                style={{ background: isTabActive("awareness", "/awareness") ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
+              >
+                <span className="nav-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M4 5.5C4 4.67 4.67 4 5.5 4H10C11.1 4 12 4.9 12 6V20C12 18.9 11.1 18 10 18H5.5C4.67 18 4 17.33 4 16.5V5.5Z" />
+                    <path d="M20 5.5C20 4.67 19.33 4 18.5 4H14C12.9 4 12 4.9 12 6V20C12 18.9 12.9 18 14 18H18.5C19.33 18 20 17.33 20 16.5V5.5Z" />
+                  </svg>
+                </span>
+                <span>Awareness Hub</span>
+              </button>
 
-            {/* 5. Profile (Opens Profile Side Bar) */}
-            <button
-              type="button"
-              onClick={() => {
-                if (onProfileClick) onProfileClick();
-              }}
-              className="nav-item"
-              style={{ background: "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
-            >
-              <span className="nav-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
-              </span>
-              <span>Profile</span>
-            </button>
-          </>
-        )}
+              {/* 5. Profile */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (onProfileClick) onProfileClick();
+                  if (onClose) onClose();
+                }}
+                className="nav-item"
+                style={{ background: "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
+              >
+                <span className="nav-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                </span>
+                <span>Profile</span>
+              </button>
+            </>
+          )}
 
-        {role === "staff" && (
-          <>
-            <Link
-              to="/staff-dashboard"
-              className={`nav-item ${location.pathname === "/staff-dashboard" ? "active" : ""}`}
-              onClick={() => {
-                if (window.innerWidth < 1024 && onClose) onClose();
-              }}
-            >
-              <span className="nav-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="11" cy="11" r="8" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
-              </span>
-              <span>Track Status</span>
-            </Link>
+          {role === "staff" && (
+            <>
+              {/* 1. Dashboard */}
+              <button
+                type="button"
+                onClick={(e) => handleItemClick(e, "dashboard", "/staff-dashboard")}
+                className={`nav-item ${isTabActive("dashboard", "/staff-dashboard") ? "active" : ""}`}
+                style={{ background: isTabActive("dashboard", "/staff-dashboard") ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
+              >
+                <span className="nav-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M3 10.5L12 3L21 10.5V21H14.5V14H9.5V21H3V10.5Z" strokeLinejoin="round" />
+                  </svg>
+                </span>
+                <span>Dashboard</span>
+              </button>
 
-            <Link
-              to="/report-incident"
-              className={`nav-item ${location.pathname === "/report-incident" ? "active" : ""}`}
-              onClick={() => {
-                if (window.innerWidth < 1024 && onClose) onClose();
-              }}
-            >
-              <span className="nav-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="5" y="3" width="14" height="18" rx="2" />
-                  <path d="M12 8v8M8 12h8" strokeLinecap="round" />
-                </svg>
-              </span>
-              <span>File Incidents</span>
-            </Link>
+              {/* 2. Report Incident */}
+              <button
+                type="button"
+                onClick={(e) => handleItemClick(e, "report", "/report-incident")}
+                className={`nav-item ${isTabActive("report", "/report-incident") ? "active" : ""}`}
+                style={{ background: isTabActive("report", "/report-incident") ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
+              >
+                <span className="nav-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <rect x="5" y="3" width="14" height="18" rx="2" />
+                    <path d="M12 8v8M8 12h8" strokeLinecap="round" />
+                  </svg>
+                </span>
+                <span>Report Incident</span>
+              </button>
 
-            <Link
-              to="/awareness"
-              className={`nav-item ${location.pathname === "/awareness" ? "active" : ""}`}
-              onClick={() => {
-                if (window.innerWidth < 1024 && onClose) onClose();
-              }}
-            >
-              <span className="nav-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M4 5.5C4 4.67 4.67 4 5.5 4H10C11.1 4 12 4.9 12 6V20C12 18.9 11.1 18 10 18H5.5C4.67 18 4 17.33 4 16.5V5.5Z" />
-                  <path d="M20 5.5C20 4.67 19.33 4 18.5 4H14C12.9 4 12 4.9 12 6V20C12 18.9 12.9 18 14 18H18.5C19.33 18 20 17.33 20 16.5V5.5Z" />
-                </svg>
-              </span>
-              <span>Awareness Hub</span>
-            </Link>
+              {/* 3. Awareness Hub */}
+              <button
+                type="button"
+                onClick={(e) => handleItemClick(e, "awareness", "/awareness")}
+                className={`nav-item ${isTabActive("awareness", "/awareness") ? "active" : ""}`}
+                style={{ background: isTabActive("awareness", "/awareness") ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
+              >
+                <span className="nav-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M4 5.5C4 4.67 4.67 4 5.5 4H10C11.1 4 12 4.9 12 6V20C12 18.9 11.1 18 10 18H5.5C4.67 18 4 17.33 4 16.5V5.5Z" />
+                    <path d="M20 5.5C20 4.67 19.33 4 18.5 4H14C12.9 4 12 4.9 12 6V20C12 18.9 12.9 18 14 18H18.5C19.33 18 20 17.33 20 16.5V5.5Z" />
+                  </svg>
+                </span>
+                <span>Awareness Hub</span>
+              </button>
 
-            <a
-              href="#incident-center"
-              className="nav-item"
-              onClick={(e) => {
-                e.preventDefault();
-                if (window.innerWidth < 1024 && onClose) onClose();
-                document.getElementById("incident-center")?.scrollIntoView({ behavior: "smooth" });
-              }}
-            >
-              <span className="nav-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="3" y="3" width="18" height="18" rx="2" />
-                  <path d="M3 9h18M9 21V9" />
-                </svg>
-              </span>
-              <span>Staff Incident Center</span>
-            </a>
-          </>
-        )}
+              {/* 4. Staff Incident Center (Only Incidents) */}
+              <button
+                type="button"
+                className={`nav-item ${isTabActive("incidents", "/staff-dashboard") ? "active" : ""}`}
+                onClick={(e) => handleItemClick(e, "incidents", "/staff-dashboard")}
+                style={{ background: isTabActive("incidents", "/staff-dashboard") ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
+              >
+                <span className="nav-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                    <path d="M3 9h18M9 21V9" />
+                  </svg>
+                </span>
+                <span>Incident Center</span>
+              </button>
+            </>
+          )}
 
-        {role === "admin" && (
-          <AdminSidebarNav
-            activeTab={activeTab}
-            onSelectTab={onSelectTab}
-            onClose={onClose}
-            location={location}
-          />
-        )}
+          {role === "admin" && (
+            <AdminSidebarNav
+              activeTab={activeTab}
+              onSelectTab={onSelectTab}
+              onClose={onClose}
+              location={location}
+              staffCount={staffCount}
+              studentCount={studentCount}
+            />
+          )}
 
-        <div className="sidebar-divider" />
+          <div className="sidebar-divider" />
 
-        {/* Logout at bottom */}
-        <button
-          onClick={handleLogout}
-          className="nav-item"
-          style={{
-            background: "none",
-            border: "none",
-            width: "100%",
-            textAlign: "left",
-            cursor: "pointer",
-            color: "#ef4444",
-            marginTop: "auto",
-          }}
-        >
-          <span className="nav-icon" style={{ color: "#ef4444" }}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
-            </svg>
-          </span>
-          <span style={{ fontWeight: 600 }}>Logout</span>
-        </button>
-      </nav>
-    </aside>
+          {/* Logout at bottom */}
+          <button
+            onClick={handleLogout}
+            className="nav-item"
+            style={{
+              background: "none",
+              border: "none",
+              width: "100%",
+              textAlign: "left",
+              cursor: "pointer",
+              color: "#ef4444",
+              marginTop: "auto",
+            }}
+          >
+            <span className="nav-icon" style={{ color: "#ef4444" }}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+              </svg>
+            </span>
+            <span style={{ fontWeight: 600 }}>Logout</span>
+          </button>
+        </nav>
+      </aside>
     </>
   );
 }
 
-function AdminSidebarNav({ activeTab, onSelectTab, onClose, location }) {
+function AdminSidebarNav({ activeTab, onSelectTab, onClose, location, staffCount, studentCount }) {
   const [userMgmtOpen, setUserMgmtOpen] = useState(
     activeTab === "staff-mgmt" || activeTab === "student-mgmt"
   );
@@ -293,7 +303,7 @@ function AdminSidebarNav({ activeTab, onSelectTab, onClose, location }) {
     if (onSelectTab) {
       onSelectTab(tabKey);
     }
-    if (window.innerWidth < 1024 && onClose) {
+    if (onClose) {
       onClose();
     }
   };
@@ -304,8 +314,8 @@ function AdminSidebarNav({ activeTab, onSelectTab, onClose, location }) {
       <button
         type="button"
         onClick={() => handleClick("dashboard")}
-        className={`nav-item ${activeTab === "dashboard" || activeTab === "incidents" ? "active" : ""}`}
-        style={{ background: activeTab === "dashboard" || activeTab === "incidents" ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
+        className={`nav-item ${activeTab === "dashboard" ? "active" : ""}`}
+        style={{ background: activeTab === "dashboard" ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
       >
         <span className="nav-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -327,7 +337,7 @@ function AdminSidebarNav({ activeTab, onSelectTab, onClose, location }) {
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
           </svg>
         </span>
-        <span>Incident Management</span>
+        <span>Incident Centre</span>
       </button>
 
       {/* User Management (collapsible) */}
@@ -337,7 +347,7 @@ function AdminSidebarNav({ activeTab, onSelectTab, onClose, location }) {
         className={`nav-item ${activeTab === "staff-mgmt" || activeTab === "student-mgmt" ? "active" : ""}`}
         style={{ background: activeTab === "staff-mgmt" || activeTab === "student-mgmt" ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center" }}
       >
-        <span style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+        <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <span className="nav-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
@@ -346,41 +356,88 @@ function AdminSidebarNav({ activeTab, onSelectTab, onClose, location }) {
             </svg>
           </span>
           <span>User Management</span>
+          {typeof staffCount === "number" && typeof studentCount === "number" && (
+            <span
+              style={{
+                fontSize: "11px",
+                fontWeight: 700,
+                color: "#2563eb",
+                background: "#eff6ff",
+                border: "1px solid #bfdbfe",
+                padding: "1px 7px",
+                borderRadius: "10px",
+              }}
+            >
+              {staffCount + studentCount}
+            </span>
+          )}
         </span>
         <span style={{ fontSize: "12px", transition: "transform 0.2s", transform: userMgmtOpen ? "rotate(180deg)" : "rotate(0deg)" }}>▼</span>
       </button>
 
       {userMgmtOpen && (
-        <div style={{ paddingLeft: "20px" }}>
+        <div style={{ paddingLeft: "16px" }}>
           <button
             type="button"
             onClick={() => handleClick("staff-mgmt")}
             className={`nav-item ${activeTab === "staff-mgmt" ? "active" : ""}`}
-            style={{ background: activeTab === "staff-mgmt" ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer", fontSize: "13px", padding: "8px 12px" }}
+            style={{ background: activeTab === "staff-mgmt" ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer", fontSize: "13px", padding: "8px 12px", display: "flex", alignItems: "center", justifyContent: "space-between" }}
           >
-            <span className="nav-icon" style={{ width: "18px", height: "18px" }}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                <circle cx="8.5" cy="7" r="4" />
-                <path d="M20 8v6M23 11h-6" />
-              </svg>
+            <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <span className="nav-icon" style={{ width: "18px", height: "18px" }}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="8.5" cy="7" r="4" />
+                  <path d="M20 8v6M23 11h-6" />
+                </svg>
+              </span>
+              <span>Staff Management</span>
             </span>
-            <span>Staff Management</span>
+            {typeof staffCount === "number" && (
+              <span
+                style={{
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  color: activeTab === "staff-mgmt" ? "#ffffff" : "#475569",
+                  background: activeTab === "staff-mgmt" ? "#2563eb" : "#f1f5f9",
+                  padding: "1px 7px",
+                  borderRadius: "10px",
+                }}
+              >
+                {staffCount}
+              </span>
+            )}
           </button>
 
           <button
             type="button"
             onClick={() => handleClick("student-mgmt")}
             className={`nav-item ${activeTab === "student-mgmt" ? "active" : ""}`}
-            style={{ background: activeTab === "student-mgmt" ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer", fontSize: "13px", padding: "8px 12px" }}
+            style={{ background: activeTab === "student-mgmt" ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer", fontSize: "13px", padding: "8px 12px", display: "flex", alignItems: "center", justifyContent: "space-between" }}
           >
-            <span className="nav-icon" style={{ width: "18px", height: "18px" }}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
+            <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <span className="nav-icon" style={{ width: "18px", height: "18px" }}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+              </span>
+              <span>Student Management</span>
             </span>
-            <span>Student Management</span>
+            {typeof studentCount === "number" && (
+              <span
+                style={{
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  color: activeTab === "student-mgmt" ? "#ffffff" : "#475569",
+                  background: activeTab === "student-mgmt" ? "#2563eb" : "#f1f5f9",
+                  padding: "1px 7px",
+                  borderRadius: "10px",
+                }}
+              >
+                {studentCount}
+              </span>
+            )}
           </button>
         </div>
       )}
@@ -388,11 +445,9 @@ function AdminSidebarNav({ activeTab, onSelectTab, onClose, location }) {
       {/* Awareness Hub */}
       <button
         type="button"
-        onClick={() => {
-          window.location.href = "/awareness";
-        }}
-        className={`nav-item ${location.pathname === "/awareness" ? "active" : ""}`}
-        style={{ background: location.pathname === "/awareness" ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
+        onClick={() => handleClick("awareness")}
+        className={`nav-item ${activeTab === "awareness" ? "active" : ""}`}
+        style={{ background: activeTab === "awareness" ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
       >
         <span className="nav-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

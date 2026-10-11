@@ -252,17 +252,31 @@
   color: #3155e7;
 }
 
-.logout-item {
-  color: #dc2626;
+.dropdown-item.logout-item {
+  color: #dc2626 !important;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 8px;
+  margin: 6px 8px;
+  width: calc(100% - 16px);
+  padding: 10px 14px;
+  transition: all 0.15s ease;
 }
 
-.logout-item:hover {
-  background: #fff1f2;
-  color: #dc2626;
+.dropdown-item.logout-item svg {
+  color: #dc2626 !important;
+  stroke: #dc2626 !important;
+  transition: all 0.15s ease;
 }
 
-.logout-item:hover svg {
-  color: #dc2626;
+.dropdown-item.logout-item:hover {
+  background: #fef2f2 !important;
+  color: #b91c1c !important;
+}
+
+.dropdown-item.logout-item:hover svg {
+  color: #b91c1c !important;
+  stroke: #b91c1c !important;
 }
 
 /* Keep the old App.css .user-info classes working in sidebar */

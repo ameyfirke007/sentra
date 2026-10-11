@@ -1,15 +1,18 @@
 import { useState } from "react";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
+import { useToast } from "../context/ToastContext";
 import "./Home.css";
 
 function Contact() {
+  const { showSuccess } = useToast();
   const [submitted, setSubmitted] = useState(false);
   const [formData, setFormData] = useState({ name: "", email: "", subject: "", message: "" });
 
   const handleSubmit = (e) => {
     e.preventDefault();
     setSubmitted(true);
+    showSuccess("Message sent successfully!");
   };
 
   return (

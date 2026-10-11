@@ -69,7 +69,7 @@ export function AuthProvider({ children }) {
       };
 
       setUser(sessionUser);
-      return { ok: true, role: userData.role };
+      return { ok: true, role: userData.role, user: sessionUser };
     } catch (error) {
       console.error("Login API error:", error);
       const message =

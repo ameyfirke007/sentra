@@ -554,7 +554,15 @@ export default function EvidenceUpload({
                     ) : (
 
                       <img
-                        src={file.url}
+                        src={
+                          file.url
+                            ? file.url.startsWith("http")
+                              ? file.url
+                              : `http://localhost:5000${file.url}`
+                            : file.file
+                            ? URL.createObjectURL(file.file)
+                            : ""
+                        }
                         alt={file.name}
                         className="evidence-thumbnail-img"
                       />

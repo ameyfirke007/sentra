@@ -381,7 +381,7 @@ function Home() {
                 </div>
               </div>
 
-              {trackResult.assignedTo && trackResult.assignedTo !== "Unassigned" && (
+              {trackResult.assignedTo && trackResult.assignedTo !== "Unassigned" && trackResult.assignedTo !== "Not Assigned" && (
                 <div style={{ marginTop: "1rem", background: "#f0fdf4", padding: "10px 14px", borderRadius: "6px", fontSize: "13px", color: "#166534" }}>
                   🛡️ <strong>Assigned Safety Officer:</strong> {trackResult.assignedTo}
                 </div>

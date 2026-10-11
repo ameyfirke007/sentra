@@ -34,24 +34,6 @@ function Header() {
     }
   };
 
-  const handleStudentPortal = () => {
-    setMobileMenuOpen(false);
-    if (user && user.role === "student") {
-      navigate("/student-dashboard");
-    } else {
-      navigate("/login", { state: { from: "/student-dashboard" } });
-    }
-  };
-
-  const handleStaffPortal = () => {
-    setMobileMenuOpen(false);
-    if (user && (user.role === "staff" || user.role === "admin")) {
-      navigate("/staff-dashboard");
-    } else {
-      navigate("/login", { state: { from: "/staff-dashboard" } });
-    }
-  };
-
   const handleLogout = async () => {
     setMobileMenuOpen(false);
     await logout();
@@ -143,11 +125,7 @@ function Header() {
               }}
               className="login-button"
             >
-              {user.role === "admin"
-                ? "Admin Portal"
-                : user.role === "staff"
-                ? "Staff Portal"
-                : "Student Portal"}
+              Dashboard
             </button>
             <button className="register-button logout-btn" onClick={handleLogout}>
               Logout
@@ -155,12 +133,6 @@ function Header() {
           </>
         ) : (
           <>
-            <button className="nav-portal-btn" onClick={handleStudentPortal}>
-              Student Portal
-            </button>
-            <button className="nav-portal-btn" onClick={handleStaffPortal}>
-              Staff Portal
-            </button>
             <Link to="/login" className="login-button">
               Login
             </Link>

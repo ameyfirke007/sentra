@@ -86,7 +86,7 @@ const incidentSchema = new mongoose.Schema(
     assignedTo: {
       type: String,
       trim: true,
-      default: "Unassigned",
+      default: "Not Assigned",
     },
     assignedAdmin: {
       type: mongoose.Schema.Types.ObjectId,

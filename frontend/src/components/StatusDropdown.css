@@ -107,3 +107,114 @@
   background-color: #1565c0;
   color: #ffffff;
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   TABLE ACTION STATUS DROPDOWN (Staff & Admin Dashboard Incident Table)
+   ══════════════════════════════════════════════════════════════════ */
+.table-action-status.status-dropdown-wrapper {
+  min-width: 130px;
+  width: auto;
+  position: relative;
+  z-index: 10;
+}
+
+.table-action-status.status-dropdown-wrapper:has(.status-dropdown-menu),
+.table-action-status.status-dropdown-wrapper:focus-within {
+  z-index: 60;
+}
+
+.table-action-status .status-dropdown-trigger {
+  height: 36px;
+  padding: 0 12px 0 14px;
+  border: 1.5px solid #60a5fa;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #1e293b;
+  background-color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 130px;
+  box-sizing: border-box;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.table-action-status .status-dropdown-trigger:hover {
+  border-color: #2563eb;
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.12);
+}
+
+.table-action-status .status-dropdown-trigger.open,
+.table-action-status .status-dropdown-trigger:focus,
+.table-action-status .status-dropdown-trigger:focus-visible {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+  outline: none;
+}
+
+.table-action-status .status-dropdown-chevron {
+  color: #2563eb;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.table-action-status .status-dropdown-chevron.rotated {
+  transform: rotate(180deg);
+}
+
+.table-action-status .status-dropdown-menu {
+  min-width: 130px;
+  width: 100%;
+  top: calc(100% + 4px);
+  left: 0;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  box-shadow: 0 10px 25px -3px rgba(37, 99, 235, 0.12), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  padding: 4px 0;
+  z-index: 1000;
+  background: #ffffff;
+  animation: dropdownFadeIn 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Open upwards on the last rows of the table so it never clips */
+.data-table tbody tr:last-child .table-action-status .status-dropdown-menu,
+.data-table tbody tr:nth-last-child(2):not(:nth-child(-n + 3)) .table-action-status .status-dropdown-menu {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.table-action-status .status-dropdown-item {
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #1e293b;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.table-action-status .status-dropdown-item:hover {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+.table-action-status .status-dropdown-item.selected {
+  background-color: #1976d2;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.table-action-status .status-dropdown-item.selected:hover {
+  background-color: #1565c0;
+  color: #ffffff;
+}
+

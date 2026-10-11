@@ -81,51 +81,82 @@ const createIncident = async (req, res) => {
 
     const referenceId = await generateReferenceId();
 
-    // Process evidence attachments if uploaded
+    // Process evidence attachments (prioritizing Cloudinary uploaded evidence)
     const attachments = [];
-    const allUploadedFiles = [];
+    const seenIdentifiers = new Set();
 
-    if (req.files) {
-      if (Array.isArray(req.files)) {
-        allUploadedFiles.push(...req.files);
-      } else if (typeof req.files === "object") {
-        if (req.files.files && Array.isArray(req.files.files)) {
-          allUploadedFiles.push(...req.files.files);
+    // 1. Process Cloudinary pre-uploaded files list from request body
+    const rawPreuploaded =
+      req.body.evidenceList ||
+      req.body.uploadedAttachments ||
+      req.body.attachments;
+
+    if (rawPreuploaded) {
+      try {
+        const parsed =
+          typeof rawPreuploaded === "string"
+            ? JSON.parse(rawPreuploaded)
+            : rawPreuploaded;
+        if (Array.isArray(parsed)) {
+          for (const item of parsed) {
+            const itemUrl = item.url || item.path || "";
+            const key =
+              item.original_name ||
+              item.name ||
+              item.public_id ||
+              itemUrl;
+            if (itemUrl && !seenIdentifiers.has(key)) {
+              seenIdentifiers.add(key);
+              attachments.push({
+                filename:
+                  item.filename || item.public_id || item.original_name || "evidence",
+                originalName:
+                  item.original_name || item.name || "Evidence File",
+                mimeType: item.mime_type || item.type || "image/jpeg",
+                size: item.size || 0,
+                path: itemUrl,
+                uploadedAt: new Date(),
+              });
+            }
+          }
         }
-        if (req.files.file && Array.isArray(req.files.file)) {
-          allUploadedFiles.push(...req.files.file);
-        }
+      } catch (err) {
+        console.warn("Could not parse pre-uploaded attachments:", err.message);
       }
     }
-    if (req.file) {
-      allUploadedFiles.push(req.file);
-    }
 
-    if (allUploadedFiles.length > 3) {
-      return res.status(400).json({
-        message: "You can upload a maximum of 3 evidence files.",
-      });
-    }
+    // 2. Fallback: if no pre-uploaded evidenceList, check req.files
+    if (attachments.length === 0) {
+      const allUploadedFiles = [];
+      if (req.files) {
+        if (Array.isArray(req.files)) {
+          allUploadedFiles.push(...req.files);
+        } else if (typeof req.files === "object") {
+          if (req.files.files && Array.isArray(req.files.files)) {
+            allUploadedFiles.push(...req.files.files);
+          } else if (req.files.file && Array.isArray(req.files.file)) {
+            allUploadedFiles.push(...req.files.file);
+          }
+        }
+      }
+      if (req.file) {
+        allUploadedFiles.push(req.file);
+      }
 
-    const totalCombinedSize = allUploadedFiles.reduce(
-      (sum, f) => sum + (f.size || 0),
-      0
-    );
-    if (totalCombinedSize > 30 * 1024 * 1024) {
-      return res.status(400).json({
-        message: "Total upload size exceeds 30 MB.",
-      });
-    }
-
-    for (const file of allUploadedFiles) {
-      attachments.push({
-        filename: file.filename,
-        originalName: file.originalname,
-        mimeType: file.mimetype,
-        size: file.size,
-        path: `/uploads/${file.filename}`,
-        uploadedAt: new Date(),
-      });
+      for (const file of allUploadedFiles) {
+        const key = file.originalname || file.filename;
+        if (!seenIdentifiers.has(key)) {
+          seenIdentifiers.add(key);
+          attachments.push({
+            filename: file.filename,
+            originalName: file.originalname,
+            mimeType: file.mimetype,
+            size: file.size,
+            path: `/uploads/${file.filename}`,
+            uploadedAt: new Date(),
+          });
+        }
+      }
     }
 
     const incident = await Incident.create({
@@ -139,6 +170,7 @@ const createIncident = async (req, res) => {
       incidentDate: incidentDate ? new Date(incidentDate) : new Date(),
       status: "Pending",
       isAnonymous: isAnon,
+      assignedTo: "Not Assigned",
       reporter: userId || null,
       reporterName: isAnon ? "Anonymous Reporter" : reporterName,
       attachments,
@@ -215,6 +247,7 @@ const getMyIncidents = async (req, res) => {
     const normalizedIncidents = incidents.map((inc) => ({
       ...inc,
       status: normalizeStatus(inc.status),
+      assignedTo: inc.assignedTo && inc.assignedTo !== "Unassigned" ? inc.assignedTo : "Not Assigned",
     }));
 
     res.status(200).json({
@@ -253,6 +286,10 @@ const trackIncidentByReferenceId = async (req, res) => {
     }
 
     incident.status = normalizeStatus(incident.status);
+    incident.assignedTo =
+      incident.assignedTo && incident.assignedTo !== "Unassigned"
+        ? incident.assignedTo
+        : "Not Assigned";
     if (incident.statusHistory && Array.isArray(incident.statusHistory)) {
       incident.statusHistory = incident.statusHistory.map((h) => ({
         ...h,
@@ -314,10 +351,15 @@ const getAllIncidentsAdmin = async (req, res) => {
     // Zero-Leakage Privacy Sanitizer with Strict Status Normalization
     const sanitizedIncidents = rawIncidents.map((inc) => {
       const cleanStatus = normalizeStatus(inc.status);
+      const cleanAssignedTo =
+        inc.assignedTo && inc.assignedTo !== "Unassigned"
+          ? inc.assignedTo
+          : "Not Assigned";
       if (inc.isAnonymous) {
         return {
           ...inc,
           status: cleanStatus,
+          assignedTo: cleanAssignedTo,
           reporter: undefined,
           reporterName: "Anonymous Reporter",
           submittedBy: "Anonymous",
@@ -326,6 +368,7 @@ const getAllIncidentsAdmin = async (req, res) => {
       return {
         ...inc,
         status: cleanStatus,
+        assignedTo: cleanAssignedTo,
         submittedBy: inc.reporterName || (inc.reporter?.name || "Student"),
       };
     });
@@ -416,32 +459,73 @@ const assignIncident = async (req, res) => {
       return res.status(404).json({ message: "Incident not found." });
     }
 
-    incident.assignedTo = assignedTo.trim();
+    const trimmedAssignedTo = assignedTo.trim();
+    incident.assignedTo = trimmedAssignedTo;
     if (incident.status === "Pending") {
       incident.status = "In Review";
       incident.statusHistory.push({
         status: "In Review",
         changedBy: req.user.userId,
         changedAt: new Date(),
-        comment: `Assigned to ${assignedTo.trim()}`,
+        comment: `Assigned to ${trimmedAssignedTo}`,
       });
     }
 
     await incident.save();
 
-    // Trigger notification
-    if (incident.reporter) {
-      await Notification.create({
-        recipient: incident.reporter,
-        title: `Investigation Assigned for #${incident.referenceId}`,
-        message: `Your report has been assigned to "${assignedTo.trim()}" and is currently In Review.`,
-        referenceId: incident.referenceId,
-        type: "assignment",
+    const now = new Date();
+    const formattedDate = now.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+    const formattedTime = now.toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    // 1. Notify the assigned staff member in MongoDB
+    try {
+      const escapedName = trimmedAssignedTo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const staffUser = await User.findOne({
+        role: "staff",
+        $or: [
+          { name: new RegExp("^" + escapedName + "$", "i") },
+          { username: new RegExp("^" + escapedName + "$", "i") },
+          { name: new RegExp(escapedName.replace(/^Prof\.?\s+/i, ""), "i") },
+        ],
       });
+
+      if (staffUser) {
+        await Notification.create({
+          recipient: staffUser._id,
+          title: `Assigned to Incident #${incident.referenceId}`,
+          message: `You are assigned to incident #${incident.referenceId} (${incident.category || "Incident"} - "${incident.title || "Report"}") on ${formattedDate} at ${formattedTime}. Location: ${incident.location || "Campus"}.`,
+          referenceId: incident.referenceId,
+          type: "assignment",
+        });
+      }
+    } catch (notifErr) {
+      console.warn("Failed to notify assigned staff:", notifErr.message);
+    }
+
+    // 2. Notify the reporter student
+    if (incident.reporter) {
+      try {
+        await Notification.create({
+          recipient: incident.reporter,
+          title: `Investigation Assigned for #${incident.referenceId}`,
+          message: `Your report #${incident.referenceId} has been assigned to "${trimmedAssignedTo}" on ${formattedDate} at ${formattedTime} and is currently In Review.`,
+          referenceId: incident.referenceId,
+          type: "assignment",
+        });
+      } catch (reporterNotifErr) {
+        console.warn("Failed to notify reporter:", reporterNotifErr.message);
+      }
     }
 
     res.status(200).json({
-      message: `Incident successfully assigned to ${assignedTo}.`,
+      message: `Incident successfully assigned to ${trimmedAssignedTo}.`,
       incident,
     });
   } catch (error) {

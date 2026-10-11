@@ -5,10 +5,12 @@ import Footer from "../components/Footer";
 import API from "../services/api";
 import EvidenceUpload from "../components/EvidenceUpload";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import "./ReportIncident.css";
 
 function ReportIncident() {
   const { user } = useAuth();
+  const { showSuccess, showError } = useToast();
   const isStaffOrAdmin = user && (user.role === "staff" || user.role === "admin");
 
   const [submitted, setSubmitted] = useState(false);
@@ -59,10 +61,14 @@ function ReportIncident() {
       data.append("isAnonymous", formData.isAnonymous);
 
       if (evidenceFiles && evidenceFiles.length > 0) {
-        evidenceFiles.forEach((file) => {
-          data.append("files", file);
-        });
-        data.append("file", evidenceFiles[0]);
+        const cleanList = evidenceFiles.map((f) => ({
+          url: f.url,
+          filename: f.filename || f.public_id || f.name,
+          original_name: f.original_name || f.name || "Evidence File",
+          size: f.size || 0,
+          mime_type: f.mime_type || f.type || "image/jpeg",
+        }));
+        data.append("evidenceList", JSON.stringify(cleanList));
       }
 
       const res = await API.post("/incidents", data, {
@@ -74,6 +80,7 @@ function ReportIncident() {
       setLoading(false);
       setReferenceId(res.data.referenceId || "SNT-CONFIRMED");
       setSubmitted(true);
+      showSuccess("Incident reported successfully!");
     } catch (err) {
       setLoading(false);
       console.error("Submission error:", err);
@@ -81,6 +88,7 @@ function ReportIncident() {
         err.response?.data?.message ||
         "Failed to submit incident report. Please check your connection and try again.";
       setError(message);
+      showError(message);
     }
   };
 

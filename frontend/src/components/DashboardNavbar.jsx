@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import API from "../services/api";
 import "./DashboardNavbar.css";
@@ -73,6 +73,24 @@ function DashboardNavbar({
     } catch (err) {
       console.error("Failed to mark all read:", err);
     }
+  };
+
+  const formatNotificationDateTime = (dateString) => {
+    if (!dateString) return "";
+    const d = new Date(dateString);
+    if (isNaN(d.getTime())) return "";
+
+    const datePart = d.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+    const timePart = d.toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    return `${datePart} • ${timePart}`;
   };
 
   function handleLogout() {
@@ -169,7 +187,7 @@ function DashboardNavbar({
                 top: "100%",
                 right: 0,
                 marginTop: "0.5rem",
-                width: "320px",
+                width: "min(340px, 92vw)",
                 maxHeight: "380px",
                 background: "#fff",
                 borderRadius: "10px",
@@ -219,18 +237,51 @@ function DashboardNavbar({
                     <div
                       key={n._id}
                       style={{
-                        padding: "0.8rem 1rem",
+                        padding: "0.85rem 1rem",
                         borderBottom: "1px solid #f1f5f9",
                         background: n.isRead ? "#fff" : "#f0fdf4",
                         fontSize: "0.85rem",
                       }}
                     >
-                      <div style={{ fontWeight: 600, color: "#1e293b", marginBottom: "0.2rem" }}>
-                        {n.title}
+                      <div
+                        style={{
+                          fontWeight: 600,
+                          color: "#1e293b",
+                          marginBottom: "0.2rem",
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "flex-start",
+                          gap: "0.5rem",
+                        }}
+                      >
+                        <span>{n.title}</span>
+                        {!n.isRead && (
+                          <span
+                            style={{
+                              width: "7px",
+                              height: "7px",
+                              borderRadius: "50%",
+                              background: "#22c55e",
+                              flexShrink: 0,
+                              marginTop: "5px",
+                            }}
+                            title="Unread"
+                          />
+                        )}
                       </div>
-                      <div style={{ color: "#475569", lineHeight: 1.4 }}>{n.message}</div>
-                      <div style={{ fontSize: "0.75rem", color: "#94a3b8", marginTop: "0.3rem" }}>
-                        {new Date(n.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                      <div style={{ color: "#475569", lineHeight: 1.4, fontSize: "0.82rem" }}>{n.message}</div>
+                      <div
+                        style={{
+                          fontSize: "0.74rem",
+                          color: "#64748b",
+                          marginTop: "0.35rem",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "0.35rem",
+                        }}
+                      >
+                        <span style={{ fontSize: "0.75rem", opacity: 0.8 }}>🕒</span>
+                        <span>{formatNotificationDateTime(n.createdAt)}</span>
                       </div>
                     </div>
                   ))
@@ -244,13 +295,7 @@ function DashboardNavbar({
         <div className="user-dropdown-wrapper" ref={dropdownRef}>
           <button
             className="user-chip"
-            onClick={() => {
-              if (onOpenProfile) {
-                onOpenProfile();
-              } else {
-                setDropdownOpen((v) => !v);
-              }
-            }}
+            onClick={() => setDropdownOpen((v) => !v)}
             aria-haspopup="true"
             aria-expanded={dropdownOpen}
           >
@@ -288,67 +333,23 @@ function DashboardNavbar({
 
               <div className="dropdown-divider" />
 
-              <Link
-                to={user.role === "admin" ? "/admin-dashboard" : user.role === "staff" ? "/staff-dashboard" : "/student-dashboard"}
-                className="dropdown-item"
-                onClick={() => setDropdownOpen(false)}
+              <button
+                className="dropdown-item logout-item"
+                onClick={handleLogout}
               >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M3 10.5L12 3L21 10.5V21H14.5V14H9.5V21H3V10.5Z" />
-                </svg>
-                My Dashboard
-              </Link>
-
-              {onOpenProfile && user.role === "student" && (
-                <button
-                  className="dropdown-item"
-                  onClick={() => {
-                    setDropdownOpen(false);
-                    onOpenProfile();
-                  }}
-                  style={{ background: "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                 >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                    <circle cx="12" cy="7" r="4" />
-                  </svg>
-                  Edit Profile
-                </button>
-              )}
-
-              {user.role !== "admin" && (
-                <Link
-                  to="/report-incident"
-                  className="dropdown-item"
-                  onClick={() => setDropdownOpen(false)}
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <rect x="5" y="3" width="14" height="18" rx="2" />
-                    <path d="M9 7h6M9 11h6M9 15h4" />
-                  </svg>
-                  Report Incident
-                </Link>
-              )}
-
-              <Link
-                to="/track"
-                className="dropdown-item"
-                onClick={() => setDropdownOpen(false)}
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="11" cy="11" r="8" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
-                Track Status
-              </Link>
-
-              <div className="dropdown-divider" />
-
-              <button className="dropdown-item danger" onClick={handleLogout}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
                 </svg>
-                Sign Out
+                Logout
               </button>
             </div>
           )}

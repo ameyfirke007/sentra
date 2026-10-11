@@ -4,12 +4,14 @@ import DashboardNavbar from "../components/DashboardNavbar";
 import StatusDropdown from "../components/StatusDropdown";
 import EvidenceUpload from "../components/EvidenceUpload";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import API from "../services/api";
 import "../App.css";
 import "./Dashboard.css";
 
 function StudentDashboard() {
   const { user, updateProfile, logout } = useAuth();
+  const { showSuccess, showError } = useToast();
 
   // Sidebar hidden by default on page load (Requirement: hidden by default, slide in on hamburger click)
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -125,16 +127,20 @@ function StudentDashboard() {
       setProfileLoading(false);
 
       if (res.ok) {
-        setProfileMsg("Profile updated successfully!");
+        showSuccess("Profile updated successfully!");
+        setProfileMsg("");
         setCurrentPassword("");
         setNewPassword("");
         setConfirmNewPassword("");
       } else {
-        setProfileError(res.error || "Failed to update profile.");
+        const errText = res.error || "Failed to update profile.";
+        setProfileError(errText);
+        showError(errText);
       }
     } catch {
       setProfileLoading(false);
       setProfileError("Failed to update profile.");
+      showError("Failed to update profile.");
     }
   };
 
@@ -175,10 +181,14 @@ function StudentDashboard() {
       data.append("isAnonymous", reportFormData.isAnonymous);
 
       if (evidenceFiles && evidenceFiles.length > 0) {
-        evidenceFiles.forEach((file) => {
-          data.append("files", file);
-        });
-        data.append("file", evidenceFiles[0]);
+        const cleanList = evidenceFiles.map((f) => ({
+          url: f.url,
+          filename: f.filename || f.public_id || f.name,
+          original_name: f.original_name || f.name || "Evidence File",
+          size: f.size || 0,
+          mime_type: f.mime_type || f.type || "image/jpeg",
+        }));
+        data.append("evidenceList", JSON.stringify(cleanList));
       }
 
       const res = await API.post("/incidents", data, {
@@ -190,6 +200,7 @@ function StudentDashboard() {
         referenceId: res.data.referenceId,
         title: reportFormData.title || `${reportFormData.category} Incident`,
       });
+      showSuccess("Incident reported successfully!");
 
       // Refresh incident list
       fetchMyReports();
@@ -279,7 +290,6 @@ function StudentDashboard() {
         <DashboardNavbar
           title="Student Dashboard"
           subtitle="Welcome to Sentra — Your Safety Matters"
-          onOpenProfile={() => setProfileBarOpen(true)}
           onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
           isSidebarOpen={sidebarOpen}
         />
@@ -388,19 +398,29 @@ function StudentDashboard() {
                     <p style={{ margin: 0, fontSize: "14px" }}>Loading reports...</p>
                   </div>
                 ) : reports.length === 0 ? (
-                  <div style={{ padding: "48px 24px", textAlign: "center" }}>
-                    <div style={{ fontSize: "36px", marginBottom: "10px" }}>📁</div>
-                    <h4 style={{ margin: "0 0 6px 0", color: "#1e293b", fontSize: "16px" }}>No Reports Submitted Yet</h4>
-                    <p style={{ color: "#64748b", fontSize: "13px", margin: "0 0 18px 0" }}>
-                      You haven't filed any campus safety incident reports yet.
+                  <div className="student-empty-state">
+                    <div className="student-empty-icon-wrap">
+                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="12" y1="18" x2="12" y2="12"></line>
+                        <line x1="9" y1="15" x2="15" y2="15"></line>
+                      </svg>
+                    </div>
+                    <h4 className="student-empty-title">No Reports Submitted Yet</h4>
+                    <p className="student-empty-desc">
+                      You haven't filed any campus safety incident reports yet. When you submit a confidential report, it will appear here.
                     </p>
                     <button
                       type="button"
-                      className="btn-primary"
+                      className="student-empty-action-btn"
                       onClick={() => setActiveTab("report")}
-                      style={{ padding: "8px 18px", fontSize: "13px", borderRadius: "8px" }}
                     >
-                      + File Incident Report
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                      </svg>
+                      File Incident Report
                     </button>
                   </div>
                 ) : (
@@ -690,37 +710,73 @@ function StudentDashboard() {
              ══════════════════════════════════════════════════════════════════ */}
           {activeTab === "reports" && (
             <div className="recent-reports-card">
-              <div className="recent-reports-header" style={{ flexWrap: "wrap", gap: "12px" }}>
-                <div>
-                  <h3 style={{ margin: "0 0 4px 0", fontSize: "18px" }}>My Reported Incidents ({filteredReports.length})</h3>
-                  <p style={{ margin: 0, fontSize: "13px", color: "#64748b" }}>
-                    Track progress, investigation updates, and official institutional outcomes.
-                  </p>
+              <div className="reports-mgmt-header">
+                <div className="reports-mgmt-title-row">
+                  <div>
+                    <h3 className="reports-mgmt-title">
+                      My Reported Incidents <span className="reports-count-pill">({filteredReports.length})</span>
+                    </h3>
+                    <p className="reports-mgmt-subtitle">
+                      Track progress, investigation updates, and official institutional outcomes.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="file-report-header-btn"
+                    onClick={() => setActiveTab("report")}
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="12" y1="5" x2="12" y2="19"></line>
+                      <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    File Report
+                  </button>
                 </div>
 
-                <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
-                  <input
-                    type="text"
-                    placeholder="Search Ref ID or Category..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="sentra-input"
-                    style={{ maxWidth: "260px" }}
-                  />
+                <div className="reports-mgmt-filter-row">
+                  <div className="search-input-box">
+                    <svg className="search-box-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <circle cx="11" cy="11" r="8"></circle>
+                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input
+                      type="text"
+                      placeholder="Search Ref ID or Category..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="search-box-input"
+                    />
+                    {searchTerm && (
+                      <button
+                        type="button"
+                        className="search-clear-btn"
+                        onClick={() => setSearchTerm("")}
+                        title="Clear search"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
 
                   <StatusDropdown
                     value={statusFilter}
                     onChange={setStatusFilter}
                   />
 
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    onClick={() => setActiveTab("report")}
-                    style={{ padding: "6px 14px", fontSize: "13px", borderRadius: "6px" }}
-                  >
-                    + File Report
-                  </button>
+                  {(searchTerm || statusFilter !== "All") && (
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => {
+                        setSearchTerm("");
+                        setStatusFilter("All");
+                      }}
+                      style={{ height: "38px", padding: "0 14px", fontSize: "12px", borderRadius: "8px" }}
+                    >
+                      Reset Filters
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -730,21 +786,44 @@ function StudentDashboard() {
                   <p style={{ margin: 0, fontSize: "14px" }}>Loading incidents...</p>
                 </div>
               ) : filteredReports.length === 0 ? (
-                <div style={{ padding: "48px 24px", textAlign: "center" }}>
-                  <div style={{ fontSize: "36px", marginBottom: "10px" }}>🔍</div>
-                  <h4 style={{ margin: "0 0 6px 0", color: "#1e293b", fontSize: "16px" }}>No Incident Reports Found</h4>
-                  <p style={{ color: "#64748b", fontSize: "13px", margin: "0 0 16px 0" }}>
+                <div className="student-empty-state">
+                  <div className="student-empty-icon-wrap">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="11" cy="11" r="8"></circle>
+                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                      <line x1="11" y1="8" x2="11" y2="14"></line>
+                      <line x1="8" y1="11" x2="14" y2="11"></line>
+                    </svg>
+                  </div>
+                  <h4 className="student-empty-title">No Incident Reports Found</h4>
+                  <p className="student-empty-desc">
                     {searchTerm || statusFilter !== "All"
-                      ? "No reports match your search criteria."
-                      : "You haven't filed any reports yet."}
+                      ? "No reports match your search criteria. Try adjusting your search term or clearing filters."
+                      : "You haven't filed any reports yet. When you submit a confidential report, it will appear here."}
                   </p>
                   <button
                     type="button"
-                    className="btn-primary"
-                    onClick={() => setActiveTab("report")}
-                    style={{ padding: "8px 16px", fontSize: "13px", borderRadius: "6px" }}
+                    className="student-empty-action-btn"
+                    onClick={() => {
+                      if (searchTerm || statusFilter !== "All") {
+                        setSearchTerm("");
+                        setStatusFilter("All");
+                      } else {
+                        setActiveTab("report");
+                      }
+                    }}
                   >
-                    Report an Incident
+                    {searchTerm || statusFilter !== "All" ? (
+                      "Clear Filters"
+                    ) : (
+                      <>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <line x1="12" y1="5" x2="12" y2="19"></line>
+                          <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        Report an Incident
+                      </>
+                    )}
                   </button>
                 </div>
               ) : (
@@ -942,11 +1021,6 @@ function StudentDashboard() {
                   <span>⚙️</span> Edit Profile & Credentials
                 </h4>
 
-                {profileMsg && (
-                  <div className="auth-success-banner" style={{ marginBottom: "14px" }}>
-                    ✓ {profileMsg}
-                  </div>
-                )}
                 {profileError && (
                   <div className="auth-error-banner" style={{ marginBottom: "14px" }}>
                     ⚠️ {profileError}
@@ -1094,7 +1168,7 @@ function StudentDashboard() {
                 </div>
                 <div>
                   <span className="detail-label">Assigned Handler</span>
-                  <strong>{selectedReport.assignedTo || "Unassigned"}</strong>
+                  <strong>{selectedReport.assignedTo && selectedReport.assignedTo !== "Unassigned" ? selectedReport.assignedTo : "Not Assigned"}</strong>
                 </div>
               </div>
 
@@ -1109,28 +1183,48 @@ function StudentDashboard() {
                 <div style={{ marginTop: "1.2rem" }}>
                   <span className="detail-label">Evidence Attachments</span>
                   <div style={{ display: "flex", gap: "10px", marginTop: "6px", flexWrap: "wrap" }}>
-                    {selectedReport.attachments.map((att, i) => (
-                      <a
-                        key={i}
-                        href={`http://localhost:5000${att.path}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "6px",
-                          padding: "6px 12px",
-                          background: "#eef2ff",
-                          color: "#4338ca",
-                          borderRadius: "6px",
-                          textDecoration: "none",
-                          fontSize: "13px",
-                          fontWeight: 600,
-                        }}
-                      >
-                        📎 {att.originalName || `Attachment ${i + 1}`}
-                      </a>
-                    ))}
+                    {selectedReport.attachments.map((att, i) => {
+                      const fileUrl = att.path?.startsWith("http")
+                        ? att.path
+                        : (att.path ? `http://localhost:5000${att.path}` : "#");
+                      const isImg =
+                        att.mimeType?.startsWith("image/") ||
+                        [".png", ".jpg", ".jpeg", ".webp"].some((ext) =>
+                          (att.originalName || att.filename || "").toLowerCase().endsWith(ext)
+                        );
+                      return (
+                        <a
+                          key={i}
+                          href={fileUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "8px",
+                            padding: "6px 12px",
+                            background: "#eef2ff",
+                            color: "#4338ca",
+                            borderRadius: "6px",
+                            textDecoration: "none",
+                            fontSize: "13px",
+                            fontWeight: 600,
+                            border: "1px solid #c7d2fe",
+                          }}
+                        >
+                          {isImg ? (
+                            <img
+                              src={fileUrl}
+                              alt={att.originalName || "Evidence"}
+                              style={{ width: "20px", height: "20px", objectFit: "cover", borderRadius: "4px" }}
+                            />
+                          ) : (
+                            <span>📎</span>
+                          )}
+                          <span>{att.originalName || `Attachment ${i + 1}`}</span>
+                        </a>
+                      );
+                    })}
                   </div>
                 </div>
               )}

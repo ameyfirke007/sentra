@@ -3,13 +3,16 @@ import { Link, useNavigate } from "react-router-dom";
 import Sidebar from "../components/sidebar";
 import DashboardNavbar from "../components/DashboardNavbar";
 import StatusDropdown from "../components/StatusDropdown";
+import EvidenceUpload from "../components/EvidenceUpload";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import API from "../services/api";
 import "../App.css";
 import "./Dashboard.css";
 
 function StaffDashboard() {
   const { logout } = useAuth();
+  const { showSuccess, showError } = useToast();
   const navigate = useNavigate();
 
   // Sidebar hidden by default, toggled via hamburger menu
@@ -32,9 +35,104 @@ function StaffDashboard() {
   const [actionLoading, setActionLoading] = useState(false);
   const [actionMessage, setActionMessage] = useState("");
 
-  // Assign and Outcome states
-  const [assignee, setAssignee] = useState("");
-  const [assignIncidentId, setAssignIncidentId] = useState(null);
+
+  // Navigation tab state: "dashboard" | "report" | "awareness"
+  const [activeTab, setActiveTab] = useState("dashboard");
+
+  // Embedded Report Incident Form state (exact match to student incident page)
+  const [reportFormData, setReportFormData] = useState({
+    category: "",
+    priority: "Medium",
+    location: "",
+    incidentDate: new Date().toISOString().split("T")[0],
+    type: "Security",
+    title: "",
+    description: "",
+    isAnonymous: false,
+  });
+  const [evidenceFiles, setEvidenceFiles] = useState([]);
+  const [submittingReport, setSubmittingReport] = useState(false);
+  const [reportSubmitError, setReportSubmitError] = useState("");
+  const [reportSubmitSuccess, setReportSubmitSuccess] = useState(null);
+
+  const handleReportInputChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setReportFormData({
+      ...reportFormData,
+      [name]: type === "checkbox" ? checked : value,
+    });
+  };
+
+  const handleReportSubmit = async (e) => {
+    e.preventDefault();
+    setReportSubmitError("");
+    setReportSubmitSuccess(null);
+
+    if (!reportFormData.category || !reportFormData.location || !reportFormData.description) {
+      setReportSubmitError("Please fill in Category, Location, and Description.");
+      return;
+    }
+
+    setSubmittingReport(true);
+
+    try {
+      const data = new FormData();
+      data.append("category", reportFormData.category);
+      data.append("priority", reportFormData.priority);
+      data.append("location", reportFormData.location.trim());
+      data.append("incidentDate", reportFormData.incidentDate);
+      data.append("type", reportFormData.type);
+      data.append(
+        "title",
+        reportFormData.title.trim() || `${reportFormData.category} Incident at ${reportFormData.location.trim()}`
+      );
+      data.append("description", reportFormData.description.trim());
+      data.append("isAnonymous", reportFormData.isAnonymous);
+
+      if (evidenceFiles && evidenceFiles.length > 0) {
+        const cleanList = evidenceFiles.map((f) => ({
+          url: f.url,
+          filename: f.filename || f.public_id || f.name,
+          original_name: f.original_name || f.name || "Evidence File",
+          size: f.size || 0,
+          mime_type: f.mime_type || f.type || "image/jpeg",
+        }));
+        data.append("evidenceList", JSON.stringify(cleanList));
+      }
+
+      const res = await API.post("/incidents", data, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+
+      setSubmittingReport(false);
+      setReportSubmitSuccess({
+        referenceId: res.data.referenceId,
+        title: reportFormData.title || `${reportFormData.category} Incident`,
+      });
+      showSuccess("Incident reported successfully!");
+
+      // Refresh staff incidents & stats
+      fetchStaffData();
+
+      // Reset form
+      setEvidenceFiles([]);
+      setReportFormData({
+        category: "",
+        priority: "Medium",
+        location: "",
+        incidentDate: new Date().toISOString().split("T")[0],
+        type: "Security",
+        title: "",
+        description: "",
+        isAnonymous: false,
+      });
+    } catch (err) {
+      setSubmittingReport(false);
+      console.error("Submission error:", err);
+      const msg = err.response?.data?.message || "Failed to submit incident report. Please try again.";
+      setReportSubmitError(msg);
+    }
+  };
 
   const fetchStaffData = useCallback(async () => {
     try {
@@ -67,45 +165,20 @@ function StaffDashboard() {
         status: newStatus,
         comment: `Staff updated status to ${newStatus}`,
       });
-      setActionMessage(`Incident status successfully updated to "${newStatus}".`);
+      showSuccess("Incident status updated successfully!");
       fetchStaffData();
       if (selectedIncident && selectedIncident._id === id) {
         setSelectedIncident((prev) => ({ ...prev, status: newStatus }));
       }
     } catch (err) {
       console.error("Failed to update status:", err);
-      alert("Failed to update status.");
+      showError("Failed to update status.");
     } finally {
       setActionLoading(false);
     }
   };
 
-  // Handle assign investigator (Requirement 36)
-  const handleAssign = async (incidentId, officerName) => {
-    if (!officerName) return;
-    try {
-      setActionLoading(true);
-      await API.patch(`/incidents/admin/${incidentId}/assign`, {
-        assignedTo: officerName,
-      });
-      setActionMessage(`Incident assigned to ${officerName} successfully.`);
-      setAssignIncidentId(null);
-      setAssignee("");
-      fetchStaffData();
-      if (selectedIncident && selectedIncident._id === incidentId) {
-        setSelectedIncident((prev) => ({
-          ...prev,
-          assignedTo: officerName,
-          status: "In Review",
-        }));
-      }
-    } catch (err) {
-      console.error("Failed to assign:", err);
-      alert("Failed to assign incident.");
-    } finally {
-      setActionLoading(false);
-    }
-  };
+
 
   const handleLogout = async () => {
     await logout();
@@ -141,6 +214,11 @@ function StaffDashboard() {
       {/* ── 1. Staff Collapsible Sidebar (Hidden by default, slides in on hamburger click) ── */}
       <Sidebar
         role="staff"
+        activeTab={activeTab}
+        onSelectTab={(tab) => {
+          setActiveTab(tab);
+          setReportSubmitSuccess(null);
+        }}
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
       />
@@ -148,24 +226,35 @@ function StaffDashboard() {
       {/* ── Main Area ── */}
       <div className="main-area">
         <DashboardNavbar
-          title="Staff Dashboard"
-          subtitle="Campus Safety Operations & Incident Response Center"
+          title={
+            activeTab === "report"
+              ? "Report an Incident"
+              : activeTab === "awareness"
+              ? "Awareness Hub"
+              : activeTab === "incidents"
+              ? "Incident Center"
+              : "Staff Dashboard"
+          }
+          subtitle={
+            activeTab === "report"
+              ? "Submit confidential incident details to campus authorities"
+              : activeTab === "awareness"
+              ? "Campus safety guidelines, protocols, and helplines"
+              : activeTab === "incidents"
+              ? "Manage, preview, update status, and delegate safety officers"
+              : "Campus Safety Operations & Incident Response Center"
+          }
           onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
           isSidebarOpen={sidebarOpen}
         />
 
         <main className="page-content">
-          {actionMessage && (
-            <div className="auth-success-banner" style={{ marginBottom: "1rem" }}>
-              ✓ {actionMessage}
-              <button
-                onClick={() => setActionMessage("")}
-                style={{ background: "none", border: "none", marginLeft: "auto", cursor: "pointer", fontWeight: "bold" }}
-              >
-                ✕
-              </button>
-            </div>
-          )}
+
+          {/* ══════════════════════════════════════════════════════════════════
+              VIEW 1: STAFF DASHBOARD OVERVIEW
+             ══════════════════════════════════════════════════════════════════ */}
+          {activeTab === "dashboard" && (
+            <>
 
           {/* ── 2. Staff Statistics (Requirement 31) ── */}
           <div className="stat-cards-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
@@ -223,7 +312,7 @@ function StaffDashboard() {
           </div>
 
           {/* ── 3. Staff Graphs (Requirement 32) ── */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "20px", marginTop: "1.5rem" }}>
+          <div className="dashboard-graphs-grid">
             {/* Graph 2: Intake vs Cleared / Resolved */}
             <div className="dashboard-card shadow-sm">
               <h4 style={{ margin: "0 0 12px 0", color: "#1e293b", display: "flex", alignItems: "center", gap: "8px" }}>
@@ -233,7 +322,7 @@ function StaffDashboard() {
                 Comparison of incoming reports against closed investigations.
               </p>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginTop: "1rem" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginTop: "auto", marginBottom: "auto", padding: "8px 0" }}>
                 <div>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", marginBottom: "4px" }}>
                     <span>Total Campus Intake</span>
@@ -278,9 +367,14 @@ function StaffDashboard() {
               </div>
             </div>
 
-            {/* Reports by Category (same as Admin Dashboard) */}
-            <div className="dashboard-card chart-card">
-              <h3>Reports by Category</h3>
+            {/* Reports by Category (Equal height and matching styling) */}
+            <div className="dashboard-card shadow-sm chart-card">
+              <h4 style={{ margin: "0 0 12px 0", color: "#1e293b", display: "flex", alignItems: "center", gap: "8px" }}>
+                <span>📊</span> Reports by Category
+              </h4>
+              <p style={{ fontSize: "12px", color: "#64748b", margin: "0 0 1rem 0" }}>
+                Breakdown of campus incidents by classification.
+              </p>
 
               <div className="pie-chart-container">
                 <div className="pie-chart-graphic">
@@ -311,80 +405,49 @@ function StaffDashboard() {
             </div>
           </div>
 
-          {/* ── 4. Campus Safety Officers Section (Requirement 33) ── */}
-          <div className="dashboard-card shadow-sm mt-4">
-            <h4 style={{ margin: "0 0 8px 0", color: "#1e293b", display: "flex", alignItems: "center", gap: "8px" }}>
-              <span>🛡️</span> Campus Safety Officers & Duty Assignments
-            </h4>
-            <p style={{ fontSize: "13px", color: "#64748b", margin: "0 0 1rem 0" }}>
-              Active safety officers assigned to monitor and investigate collegiate incidents.
-            </p>
+            </>
+          )}
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "12px" }}>
-              {stats.officers && stats.officers.length > 0 ? (
-                stats.officers.map((officer) => (
-                  <div
-                    key={officer.id}
-                    style={{
-                      padding: "12px 14px",
-                      borderRadius: "8px",
-                      border: "1px solid #e2e8f0",
-                      background: "#f8fafc",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                    }}
-                  >
-                    <div>
-                      <strong style={{ display: "block", fontSize: "14px", color: "#1e293b" }}>{officer.name}</strong>
-                      <span style={{ fontSize: "12px", color: "#64748b" }}>{officer.email}</span>
-                    </div>
-                    <span
-                      style={{
-                        padding: "3px 8px",
-                        borderRadius: "12px",
-                        fontSize: "12px",
-                        fontWeight: "600",
-                        background: officer.activeCases > 0 ? "#e0e7ff" : "#f1f5f9",
-                        color: officer.activeCases > 0 ? "#3730a3" : "#64748b",
+          {/* ── 5. Staff Incident Center (Shown in Full Dashboard AND Incidents Tab) ── */}
+          {(activeTab === "dashboard" || activeTab === "incidents") && (
+            <div className="dashboard-card shadow-sm mt-4" id="incident-center" style={{ width: "100%" }}>
+              <div className="card-header-flex">
+                <div>
+                  <h3 className="card-heading">Staff Incident Center</h3>
+                  <p className="card-subheading">Manage, preview, update status, and track officer assignments.</p>
+                </div>
+
+                {/* Filters */}
+                <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+                  <input
+                    type="text"
+                    placeholder="Search by Ref ID or Title..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="sentra-input"
+                    style={{ width: "240px", flexShrink: 0, margin: 0 }}
+                  />
+                  <StatusDropdown
+                    value={statusFilter}
+                    onChange={(val) => setStatusFilter(val)}
+                  />
+                  {activeTab === "incidents" && (
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => {
+                        setActiveTab("dashboard");
+                        window.scrollTo({ top: 0, behavior: "smooth" });
                       }}
+                      style={{ padding: "6px 12px", fontSize: "12px", marginLeft: "auto" }}
                     >
-                      {officer.activeCases} active
-                    </span>
-                  </div>
-                ))
-              ) : (
-                <p style={{ color: "#94a3b8", fontSize: "13px" }}>No officers recorded.</p>
-              )}
-            </div>
-          </div>
-
-          {/* ── 5. Staff Incident Center (Requirements 34, 35, 36) ── */}
-          <div className="dashboard-card shadow-sm mt-4" id="incident-center">
-            <div className="card-header-flex">
-              <div>
-                <h3 className="card-heading">Staff Incident Center</h3>
-                <p className="card-subheading">Manage, preview, update status, and delegate safety officers.</p>
+                      ← Back to Dashboard
+                    </button>
+                  )}
+                </div>
               </div>
 
-              {/* Filters */}
-              <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "nowrap" }}>
-                <input
-                  type="text"
-                  placeholder="Search by Ref ID or Title..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="sentra-input"
-                  style={{ width: "240px", flexShrink: 0, margin: 0 }}
-                />
-                <StatusDropdown
-                  value={statusFilter}
-                  onChange={(val) => setStatusFilter(val)}
-                />
-              </div>
-            </div>
-
-            {loading ? (
+              {loading ? (
               <div className="empty-state">
                 <div className="spinner"></div>
                 <p>Loading incidents...</p>
@@ -405,12 +468,12 @@ function StaffDashboard() {
                       <th>Date</th>
                       <th>Time</th>
                       <th>Status</th>
-                      <th>Assign To</th>
+                      <th>Assigned Officer</th>
                       <th>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {incidents.map((inc) => {
+                    {(activeTab === "dashboard" ? incidents.slice(0, 5) : incidents).map((inc) => {
                       const d = new Date(inc.createdAt);
                       return (
                         <tr key={inc._id}>
@@ -452,40 +515,50 @@ function StaffDashboard() {
                             </span>
                           </td>
                           <td>
-                            {assignIncidentId === inc._id ? (
-                              <div style={{ display: "flex", gap: "4px" }}>
-                                <input
-                                  type="text"
-                                  placeholder="Officer name"
-                                  value={assignee}
-                                  onChange={(e) => setAssignee(e.target.value)}
-                                  style={{ padding: "4px 8px", fontSize: "12px", width: "110px", border: "1px solid #cbd5e1", borderRadius: "4px" }}
-                                />
-                                <button
-                                  className="btn-primary"
-                                  style={{ padding: "4px 8px", fontSize: "11px" }}
-                                  onClick={() => handleAssign(inc._id, assignee)}
-                                >
-                                  OK
-                                </button>
-                                <button
-                                  className="btn-secondary"
-                                  style={{ padding: "4px 8px", fontSize: "11px" }}
-                                  onClick={() => setAssignIncidentId(null)}
-                                >
-                                  ✕
-                                </button>
-                              </div>
-                            ) : (
-                              <button
-                                className={`assign-chip ${inc.assignedTo && inc.assignedTo !== "Unassigned" ? "assigned" : ""}`}
-                                onClick={() => {
-                                  setAssignIncidentId(inc._id);
-                                  setAssignee(inc.assignedTo !== "Unassigned" ? inc.assignedTo : "");
+                            {inc.assignedTo &&
+                            inc.assignedTo !== "Not Assigned" &&
+                            inc.assignedTo !== "Unassigned" ? (
+                              <span
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "6px",
+                                  padding: "4px 10px",
+                                  borderRadius: "6px",
+                                  fontSize: "12px",
+                                  fontWeight: "600",
+                                  background: "#eff6ff",
+                                  color: "#1d4ed8",
+                                  border: "1px solid #bfdbfe",
                                 }}
                               >
-                                {inc.assignedTo && inc.assignedTo !== "Unassigned" ? `🛡️ ${inc.assignedTo}` : "+ Assign"}
-                              </button>
+                                <svg
+                                  width="13"
+                                  height="13"
+                                  viewBox="0 0 24 24"
+                                  fill="currentColor"
+                                  style={{ flexShrink: 0 }}
+                                >
+                                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z" />
+                                </svg>
+                                {inc.assignedTo}
+                              </span>
+                            ) : (
+                              <span
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  padding: "4px 10px",
+                                  borderRadius: "6px",
+                                  fontSize: "12px",
+                                  fontWeight: "500",
+                                  background: "#f1f5f9",
+                                  color: "#64748b",
+                                  border: "1px solid #e2e8f0",
+                                }}
+                              >
+                                Not Assigned
+                              </span>
                             )}
                           </td>
                           <td>
@@ -500,15 +573,12 @@ function StaffDashboard() {
                               </button>
 
                               {/* Update Status Dropdown (Requirement 36) */}
-                              <select
-                                className="incident-status-select"
+                              <StatusDropdown
                                 value={normalizeStatus(inc.status)}
-                                onChange={(e) => handleUpdateStatus(inc._id, e.target.value)}
-                              >
-                                <option value="Pending">Pending</option>
-                                <option value="In Review">In Review</option>
-                                <option value="Resolved">Resolved</option>
-                              </select>
+                                options={["Pending", "In Review", "Resolved"]}
+                                onChange={(newStatus) => handleUpdateStatus(inc._id, newStatus)}
+                                className="table-action-status"
+                              />
                             </div>
                           </td>
                         </tr>
@@ -518,7 +588,344 @@ function StaffDashboard() {
                 </table>
               </div>
             )}
+
+            {activeTab === "dashboard" && incidents.length > 5 && (
+              <div
+                style={{
+                  padding: "1rem 1.5rem",
+                  borderTop: "1px solid #f1f5f9",
+                  background: "#f8fafc",
+                  display: "flex",
+                  justifyContent: "center",
+                  alignItems: "center",
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab("incidents");
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  style={{
+                    padding: "8px 24px",
+                    fontSize: "13px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    color: "#4f46e5",
+                    background: "#fff",
+                    border: "1px solid #c7d2fe",
+                    borderRadius: "6px",
+                    boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+                    transition: "all 0.2s ease",
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = "#eef2ff";
+                    e.currentTarget.style.borderColor = "#818cf8";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = "#fff";
+                    e.currentTarget.style.borderColor = "#c7d2fe";
+                  }}
+                >
+                  <span>View More</span>
+                  <span style={{ fontSize: "14px" }}>→</span>
+                </button>
+              </div>
+            )}
           </div>
+          )}
+
+          {/* ══════════════════════════════════════════════════════════════════
+              VIEW 2: REPORT INCIDENT (Exact same as student incident page)
+             ══════════════════════════════════════════════════════════════════ */}
+          {activeTab === "report" && (
+            <div className="recent-reports-card" style={{ maxWidth: "800px", margin: "0 auto" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
+                <div>
+                  <h3 style={{ margin: "0 0 4px 0", fontSize: "20px", color: "#0f172a" }}>Report an Incident</h3>
+                  <p style={{ margin: 0, fontSize: "13px", color: "#64748b" }}>
+                    Submit confidential details directly to campus safety and response authorities.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setActiveTab("dashboard")}
+                  style={{ padding: "6px 12px", fontSize: "12px" }}
+                >
+                  ← Back to Dashboard
+                </button>
+              </div>
+
+              {reportSubmitSuccess ? (
+                <div style={{ padding: "32px 24px", textAlign: "center", background: "#f0fdf4", borderRadius: "10px", border: "1px solid #bbf7d0" }}>
+                  <div style={{ fontSize: "40px", marginBottom: "10px" }}>✓</div>
+                  <h4 style={{ margin: "0 0 8px 0", color: "#166534", fontSize: "18px" }}>Incident Submitted Successfully</h4>
+                  <p style={{ color: "#15803d", fontSize: "14px", marginBottom: "16px" }}>
+                    Your incident report has been securely registered in the campus database.
+                  </p>
+                  <div style={{ background: "white", padding: "12px 20px", borderRadius: "8px", display: "inline-block", border: "1.5px solid #86efac", marginBottom: "20px" }}>
+                    <span style={{ fontSize: "12px", color: "#64748b", display: "block" }}>Your Unique Reference ID</span>
+                    <strong style={{ fontSize: "20px", color: "#166534", letterSpacing: "1px" }}>{reportSubmitSuccess.referenceId}</strong>
+                  </div>
+                  <div style={{ display: "flex", gap: "10px", justifyContent: "center" }}>
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={() => setActiveTab("incidents")}
+                      style={{ padding: "8px 18px", fontSize: "13px" }}
+                    >
+                      View in Incident Records
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => setReportSubmitSuccess(null)}
+                      style={{ padding: "8px 18px", fontSize: "13px" }}
+                    >
+                      Submit Another Report
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleReportSubmit} noValidate>
+                  {reportSubmitError && (
+                    <div className="auth-error-banner" style={{ marginBottom: "16px" }}>
+                      ⚠️ {reportSubmitError}
+                    </div>
+                  )}
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "14px" }}>
+                    <div className="form-group">
+                      <label style={{ fontSize: "13px", fontWeight: 600, color: "#334155", display: "block", marginBottom: "6px" }}>
+                        🏷️ Incident Category *
+                      </label>
+                      <select
+                        name="category"
+                        value={reportFormData.category}
+                        onChange={handleReportInputChange}
+                        required
+                        disabled={submittingReport}
+                        className="sentra-select"
+                        style={{ width: "100%" }}
+                      >
+                        <option value="">Select Category</option>
+                        <option value="Bullying">🚫 Bullying</option>
+                        <option value="Harassment">⚠️ Harassment</option>
+                        <option value="Safety">🚨 Safety Hazard</option>
+                        <option value="Theft">📦 Theft / Property Damage</option>
+                        <option value="Cyberbullying">💻 Cyberbullying</option>
+                        <option value="Academic Misconduct">📚 Academic Misconduct</option>
+                        <option value="Others">❓ Others</option>
+                      </select>
+                    </div>
+
+                    <div className="form-group">
+                      <label style={{ fontSize: "13px", fontWeight: 600, color: "#334155", display: "block", marginBottom: "6px" }}>
+                        ⚡ Priority Level *
+                      </label>
+                      <select
+                        name="priority"
+                        value={reportFormData.priority}
+                        onChange={handleReportInputChange}
+                        disabled={submittingReport}
+                        className="sentra-select"
+                        style={{ width: "100%" }}
+                      >
+                        <option value="Low">🟢 Low</option>
+                        <option value="Medium">🟡 Medium</option>
+                        <option value="High">🟠 High</option>
+                        <option value="Critical">🔴 Critical</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "14px" }}>
+                    <div className="form-group">
+                      <label style={{ fontSize: "13px", fontWeight: 600, color: "#334155", display: "block", marginBottom: "6px" }}>
+                        🛡️ Incident Type *
+                      </label>
+                      <select
+                        name="type"
+                        value={reportFormData.type}
+                        onChange={handleReportInputChange}
+                        disabled={submittingReport}
+                        className="sentra-select"
+                        style={{ width: "100%" }}
+                      >
+                        <option value="Security">🛡️ Security</option>
+                        <option value="Academic">🎓 Academic</option>
+                        <option value="Infrastructure">🏢 Infrastructure</option>
+                        <option value="Behavioral">⚠️ Behavioral</option>
+                        <option value="Harassment">🚫 Harassment</option>
+                        <option value="Other">📦 Other</option>
+                      </select>
+                    </div>
+
+                    <div className="form-group">
+                      <label style={{ fontSize: "13px", fontWeight: 600, color: "#334155", display: "block", marginBottom: "6px" }}>
+                        📅 Date of Incident *
+                      </label>
+                      <input
+                        type="date"
+                        name="incidentDate"
+                        value={reportFormData.incidentDate}
+                        onChange={handleReportInputChange}
+                        disabled={submittingReport}
+                        className="sentra-input"
+                        style={{ width: "100%" }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="form-group" style={{ marginBottom: "14px" }}>
+                    <label style={{ fontSize: "13px", fontWeight: 600, color: "#334155", display: "block", marginBottom: "6px" }}>
+                      📍 Location of Occurrence *
+                    </label>
+                    <input
+                      type="text"
+                      name="location"
+                      placeholder="e.g. Science Block 2nd Floor, Central Library, Cafeteria"
+                      value={reportFormData.location}
+                      onChange={handleReportInputChange}
+                      required
+                      disabled={submittingReport}
+                      className="sentra-input"
+                      style={{ width: "100%" }}
+                    />
+                  </div>
+
+                  <div className="form-group" style={{ marginBottom: "14px" }}>
+                    <label style={{ fontSize: "13px", fontWeight: 600, color: "#334155", display: "block", marginBottom: "6px" }}>
+                      📌 Incident Title (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      name="title"
+                      placeholder="Brief summary headline"
+                      value={reportFormData.title}
+                      onChange={handleReportInputChange}
+                      disabled={submittingReport}
+                      className="sentra-input"
+                      style={{ width: "100%" }}
+                    />
+                  </div>
+
+                  <div className="form-group" style={{ marginBottom: "14px" }}>
+                    <label style={{ fontSize: "13px", fontWeight: 600, color: "#334155", display: "block", marginBottom: "6px" }}>
+                      📝 Incident Description *
+                    </label>
+                    <textarea
+                      name="description"
+                      rows="4"
+                      placeholder="Provide detailed description of what took place..."
+                      value={reportFormData.description}
+                      onChange={handleReportInputChange}
+                      required
+                      disabled={submittingReport}
+                      className="sentra-input"
+                      style={{ width: "100%", resize: "vertical" }}
+                    />
+                  </div>
+
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px" }}>
+                    <input
+                      type="checkbox"
+                      id="staffAnonCheckbox"
+                      name="isAnonymous"
+                      checked={reportFormData.isAnonymous}
+                      onChange={handleReportInputChange}
+                      disabled={submittingReport}
+                    />
+                    <label htmlFor="staffAnonCheckbox" style={{ fontSize: "13px", color: "#334155", cursor: "pointer", fontWeight: 500 }}>
+                      🔒 Submit Anonymously (Identity stripped from officer & public views)
+                    </label>
+                  </div>
+
+                  {/* Media / Evidence Upload */}
+                  <EvidenceUpload
+                    files={evidenceFiles}
+                    setFiles={setEvidenceFiles}
+                    disabled={submittingReport}
+                  />
+
+                  <button
+                    type="submit"
+                    className="btn-primary"
+                    disabled={submittingReport}
+                    style={{ width: "100%", padding: "12px", fontSize: "15px", borderRadius: "8px", fontWeight: 600 }}
+                  >
+                    {submittingReport ? "⏳ Submitting Incident Report..." : "🚀 Submit Incident Report"}
+                  </button>
+                </form>
+              )}
+            </div>
+          )}
+
+          {/* ══════════════════════════════════════════════════════════════════
+              VIEW 3: AWARENESS HUB (Exact same as student awareness hub)
+             ══════════════════════════════════════════════════════════════════ */}
+          {activeTab === "awareness" && (
+            <div className="recent-reports-card">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
+                <div>
+                  <h3 style={{ margin: "0 0 4px 0", fontSize: "20px" }}>Campus Awareness & Safety Guidance</h3>
+                  <p style={{ margin: 0, fontSize: "13px", color: "#64748b" }}>
+                    Safety resources, emergency protocols, and support services for our university community.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setActiveTab("dashboard")}
+                  style={{ padding: "6px 12px", fontSize: "12px" }}
+                >
+                  ← Back to Dashboard
+                </button>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "18px" }}>
+                <div style={{ background: "#f8fafc", padding: "18px", borderRadius: "10px", border: "1px solid #e2e8f0" }}>
+                  <h4 style={{ margin: "0 0 10px 0", color: "#1e3a8a", display: "flex", alignItems: "center", gap: "8px" }}>
+                    <span>🛡️</span> Safety Guidelines
+                  </h4>
+                  <ul style={{ paddingLeft: "18px", margin: 0, fontSize: "13px", color: "#475569", lineHeight: "1.8" }}>
+                    <li>Keep emergency helpline numbers saved on speed dial.</li>
+                    <li>Utilize campus designated well-lit night paths after 8:00 PM.</li>
+                    <li>Report broken corridor lighting and malfunctioning security doors promptly.</li>
+                    <li>Never leave personal belongings unattended in libraries or labs.</li>
+                  </ul>
+                </div>
+
+                <div style={{ background: "#f8fafc", padding: "18px", borderRadius: "10px", border: "1px solid #e2e8f0" }}>
+                  <h4 style={{ margin: "0 0 10px 0", color: "#1e3a8a", display: "flex", alignItems: "center", gap: "8px" }}>
+                    <span>📞</span> 24/7 Helplines
+                  </h4>
+                  <ul style={{ listStyle: "none", padding: 0, margin: 0, fontSize: "13px", color: "#475569", lineHeight: "2" }}>
+                    <li><strong>Campus Dispatch Control:</strong> +1 (800) 555-SAFE</li>
+                    <li><strong>Campus Medical Emergency:</strong> +1 (800) 555-MED1</li>
+                    <li><strong>Student Counseling Support:</strong> +1 (800) 555-CARE</li>
+                    <li><strong>Women Helpline / Grievance:</strong> +1 (800) 555-HELP</li>
+                  </ul>
+                </div>
+
+                <div style={{ background: "#f8fafc", padding: "18px", borderRadius: "10px", border: "1px solid #e2e8f0" }}>
+                  <h4 style={{ margin: "0 0 10px 0", color: "#1e3a8a", display: "flex", alignItems: "center", gap: "8px" }}>
+                    <span>🤝</span> Incident Prevention
+                  </h4>
+                  <ul style={{ paddingLeft: "18px", margin: 0, fontSize: "13px", color: "#475569", lineHeight: "1.8" }}>
+                    <li>Zero tolerance policy regarding bullying, ragging, or discrimination.</li>
+                    <li>Whistleblower protections are enforced by university compliance.</li>
+                    <li>Digital safety guidelines apply to all collegiate discussion portals.</li>
+                    <li>Bystander intervention support is available to all students.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          )}
         </main>
       </div>
 
@@ -579,7 +986,13 @@ function StaffDashboard() {
                 </div>
                 <div>
                   <span className="detail-label">Assigned Officer</span>
-                  <strong>{selectedIncident.assignedTo || "Unassigned"}</strong>
+                  <strong>
+                    {selectedIncident.assignedTo &&
+                    selectedIncident.assignedTo !== "Unassigned" &&
+                    selectedIncident.assignedTo !== "Not Assigned"
+                      ? selectedIncident.assignedTo
+                      : "Not Assigned"}
+                  </strong>
                 </div>
               </div>
 
@@ -595,28 +1008,48 @@ function StaffDashboard() {
                 <div style={{ marginTop: "1.2rem" }}>
                   <span className="detail-label">Uploaded Media / Evidence</span>
                   <div style={{ display: "flex", gap: "10px", marginTop: "6px", flexWrap: "wrap" }}>
-                    {selectedIncident.attachments.map((att, i) => (
-                      <a
-                        key={i}
-                        href={`http://localhost:5000${att.path}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "6px",
-                          padding: "6px 12px",
-                          background: "#eef2ff",
-                          color: "#4338ca",
-                          borderRadius: "6px",
-                          textDecoration: "none",
-                          fontSize: "13px",
-                          fontWeight: "600",
-                        }}
-                      >
-                        📎 {att.originalName || `Evidence ${i + 1}`}
-                      </a>
-                    ))}
+                    {selectedIncident.attachments.map((att, i) => {
+                      const fileUrl = att.path?.startsWith("http")
+                        ? att.path
+                        : (att.path ? `http://localhost:5000${att.path}` : "#");
+                      const isImg =
+                        att.mimeType?.startsWith("image/") ||
+                        [".png", ".jpg", ".jpeg", ".webp"].some((ext) =>
+                          (att.originalName || att.filename || "").toLowerCase().endsWith(ext)
+                        );
+                      return (
+                        <a
+                          key={i}
+                          href={fileUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "8px",
+                            padding: "6px 12px",
+                            background: "#eef2ff",
+                            color: "#4338ca",
+                            borderRadius: "6px",
+                            textDecoration: "none",
+                            fontSize: "13px",
+                            fontWeight: 600,
+                            border: "1px solid #c7d2fe",
+                          }}
+                        >
+                          {isImg ? (
+                            <img
+                              src={fileUrl}
+                              alt={att.originalName || "Evidence"}
+                              style={{ width: "20px", height: "20px", objectFit: "cover", borderRadius: "4px" }}
+                            />
+                          ) : (
+                            <span>📎</span>
+                          )}
+                          <span>{att.originalName || `Evidence ${i + 1}`}</span>
+                        </a>
+                      );
+                    })}
                   </div>
                 </div>
               )}

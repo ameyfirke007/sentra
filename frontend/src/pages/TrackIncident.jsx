@@ -212,7 +212,7 @@ function TrackIncident() {
                   </div>
                 )}
 
-                {incident.assignedTo && incident.assignedTo !== "Unassigned" && (
+                {incident.assignedTo && incident.assignedTo !== "Unassigned" && incident.assignedTo !== "Not Assigned" && (
                   <div style={{ background: "#eef2ff", padding: "0.8rem", borderRadius: "6px", marginBottom: "1rem" }}>
                     <span style={{ fontSize: "0.85rem", color: "#4338ca" }}>
                       🛡️ <strong>Assigned Investigation Unit:</strong> {incident.assignedTo}
