@@ -26,7 +26,7 @@ app.use(
       ) {
         return callback(null, true);
       }
-      return callback(null, true);
+      return callback(new Error("Not allowed by CORS"));
     },
     credentials: true,
   })
@@ -48,6 +48,11 @@ app.use("/api/auth", authRoutes);
 app.use("/api/incidents", incidentRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/upload", uploadRoutes);
+
+if (!process.env.MONGO_URI || !process.env.JWT_SECRET) {
+  console.error("FATAL: Missing MONGO_URI or JWT_SECRET in environment");
+  process.exit(1);
+}
 
 mongoose
   .connect(process.env.MONGO_URI, { dbName: "sentra" })
