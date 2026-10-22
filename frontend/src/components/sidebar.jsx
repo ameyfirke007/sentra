@@ -166,7 +166,26 @@ function Sidebar({
                 <span>Awareness Hub</span>
               </button>
 
-              {/* 5. Profile */}
+              {/* 5. Contact */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (onClose) onClose();
+                  navigate("/contact");
+                }}
+                className={`nav-item ${isTabActive("contact", "/contact") ? "active" : ""}`}
+                style={{ background: isTabActive("contact", "/contact") ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
+              >
+                <span className="nav-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <rect x="2" y="4" width="20" height="16" rx="2" />
+                    <path d="M22 6L12 13L2 6" />
+                  </svg>
+                </span>
+                <span>Contact</span>
+              </button>
+
+              {/* 6. Profile */}
               <button
                 type="button"
                 onClick={() => {
@@ -250,6 +269,25 @@ function Sidebar({
                   </svg>
                 </span>
                 <span>Incident Center</span>
+              </button>
+
+              {/* 5. Contact */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (onClose) onClose();
+                  navigate("/contact");
+                }}
+                className={`nav-item ${isTabActive("contact", "/contact") ? "active" : ""}`}
+                style={{ background: isTabActive("contact", "/contact") ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
+              >
+                <span className="nav-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <rect x="2" y="4" width="20" height="16" rx="2" />
+                    <path d="M22 6L12 13L2 6" />
+                  </svg>
+                </span>
+                <span>Contact</span>
               </button>
             </>
           )}
@@ -456,6 +494,25 @@ function AdminSidebarNav({ activeTab, onSelectTab, onClose, location, staffCount
           </svg>
         </span>
         <span>Awareness Hub</span>
+      </button>
+
+      {/* Contact */}
+      <button
+        type="button"
+        onClick={() => {
+          if (onClose) onClose();
+          navigate("/contact");
+        }}
+        className={`nav-item ${location?.pathname === "/contact" ? "active" : ""}`}
+        style={{ background: location?.pathname === "/contact" ? "#eff6ff" : "none", border: "none", width: "100%", textAlign: "left", cursor: "pointer" }}
+      >
+        <span className="nav-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="2" y="4" width="20" height="16" rx="2" />
+            <path d="M22 6L12 13L2 6" />
+          </svg>
+        </span>
+        <span>Contact</span>
       </button>
     </>
   );

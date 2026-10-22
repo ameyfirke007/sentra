@@ -14,6 +14,10 @@ function Header() {
 
   const scrollToSection = (sectionId) => {
     setMobileMenuOpen(false);
+    if (sectionId === "contact") {
+      navigate("/contact");
+      return;
+    }
     if (isHome) {
       const el = document.getElementById(sectionId);
       if (el) {
