@@ -6,7 +6,7 @@ import StatusDropdown from "../components/StatusDropdown";
 import EvidenceUpload from "../components/EvidenceUpload";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
-import API from "../services/api";
+import API, { API_ORIGIN } from "../services/api";
 import "../App.css";
 import "./Dashboard.css";
 
@@ -1011,7 +1011,7 @@ function StaffDashboard() {
                     {selectedIncident.attachments.map((att, i) => {
                       const fileUrl = att.path?.startsWith("http")
                         ? att.path
-                        : (att.path ? `http://localhost:5000${att.path}` : "#");
+                        : (att.path ? `${API_ORIGIN}${att.path}` : "#");
                       const isImg =
                         att.mimeType?.startsWith("image/") ||
                         [".png", ".jpg", ".jpeg", ".webp"].some((ext) =>

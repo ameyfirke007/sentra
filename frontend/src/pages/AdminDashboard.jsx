@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Sidebar from "../components/sidebar";
 import DashboardNavbar from "../components/DashboardNavbar";
 import StatusDropdown from "../components/StatusDropdown";
-import API from "../services/api";
+import API, { API_ORIGIN } from "../services/api";
 import { useToast } from "../context/ToastContext";
 import "../App.css";
 import "./Dashboard.css";
@@ -1462,7 +1462,7 @@ function AdminDashboard() {
                       {selectedIncident.attachments.map((att, index) => {
                         const fileUrl = att.path?.startsWith("http")
                           ? att.path
-                          : (att.path ? `http://localhost:5000${att.path}` : "#");
+                          : (att.path ? `${API_ORIGIN}${att.path}` : "#");
                         const isImg =
                           att.mimeType?.startsWith("image/") ||
                           [".png", ".jpg", ".jpeg", ".webp"].some((ext) =>

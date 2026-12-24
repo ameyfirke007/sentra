@@ -13,20 +13,23 @@ const allowedOrigins = [
   "http://127.0.0.1:5173",
   "http://localhost:3000",
   "http://127.0.0.1:3000",
-];
+  "https://sentra-zwhp.vercel.app",
+  process.env.FRONTEND_URL?.replace(/\/$/, ""),
+].filter(Boolean);
 
 app.use(
   cors({
     origin: function (origin, callback) {
       if (!origin) return callback(null, true);
+      const normalized = origin.replace(/\/$/, "");
       if (
-        allowedOrigins.includes(origin) ||
-        origin.startsWith("http://localhost:") ||
-        origin.startsWith("http://127.0.0.1:")
+        allowedOrigins.includes(normalized) ||
+        normalized.startsWith("http://localhost:") ||
+        normalized.startsWith("http://127.0.0.1:")
       ) {
         return callback(null, true);
       }
-      return callback(new Error("Not allowed by CORS"));
+      return callback(null, false);
     },
     credentials: true,
   })

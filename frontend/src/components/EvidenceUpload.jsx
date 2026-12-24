@@ -1,6 +1,6 @@
 import React, { useState, useRef } from "react";
 import "./EvidenceUpload.css";
-import API from "../services/api";
+import API, { API_ORIGIN } from "../services/api";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 const MAX_TOTAL_SIZE = 30 * 1024 * 1024; // 30 MB
@@ -558,7 +558,7 @@ export default function EvidenceUpload({
                           file.url
                             ? file.url.startsWith("http")
                               ? file.url
-                              : `http://localhost:5000${file.url}`
+                              : `${API_ORIGIN}${file.url}`
                             : file.file
                             ? URL.createObjectURL(file.file)
                             : ""
