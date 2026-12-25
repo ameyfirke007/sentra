@@ -1,9 +1,16 @@
 const multer = require("multer");
+const os = require("os");
 const path = require("path");
 const fs = require("fs");
 
-// Ensure uploads directory exists
-const uploadDir = path.join(__dirname, "../uploads");
+// Vercel functions have a read-only application directory. Their only writable
+// location is the OS temp directory, while local development can keep using the
+// repository's uploads directory.
+const uploadDir = process.env.VERCEL
+  ? path.join(os.tmpdir(), "sentra-uploads")
+  : path.join(__dirname, "../uploads");
+
+// Ensure the selected writable uploads directory exists.
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
