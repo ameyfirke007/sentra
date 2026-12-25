@@ -54,6 +54,29 @@ const uploadRoutes = require("./routes/uploadRoutes");
 
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
+let dbPromise = null;
+const connectDB = () => {
+  if (mongoose.connection.readyState === 1) return Promise.resolve();
+  if (!dbPromise) {
+    dbPromise = mongoose
+      .connect(process.env.MONGO_URI, { dbName: "sentra" })
+      .catch((err) => {
+        dbPromise = null;
+        throw err;
+      });
+  }
+  return dbPromise;
+};
+
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    res.status(500).json({ message: "Database connection failed" });
+  }
+});
+
 app.use("/api/auth", authRoutes);
 app.use("/api/incidents", incidentRoutes);
 app.use("/api/notifications", notificationRoutes);
@@ -64,14 +87,9 @@ if (!process.env.MONGO_URI || !process.env.JWT_SECRET) {
   process.exit(1);
 }
 
-mongoose
-  .connect(process.env.MONGO_URI, { dbName: "sentra" })
-  .then(() => {
-    console.log(`MongoDB connected successfully to database: "${mongoose.connection.name}"`);
-  })
-  .catch((error) => {
-    console.error("MongoDB connection failed:", error.message);
-  });
+connectDB().catch((error) => {
+  console.error("MongoDB connection failed:", error.message);
+});
 
 
 app.get("/", (req, res) => {
