@@ -17,6 +17,12 @@ const allowedOrigins = [
   process.env.FRONTEND_URL?.replace(/\/$/, ""),
 ].filter(Boolean);
 
+// The frontend is deployed on Vercel. Preview deployments receive a unique
+// hostname, so accept only this project's Vercel production and preview URLs
+// instead of disabling CORS for every external origin.
+const sentraFrontendVercelOrigin =
+  /^https:\/\/sentra-zwhp(?:-[a-z0-9-]+)?-ameyfirke007s-projects\.vercel\.app$/;
+
 app.use(
   cors({
     origin: function (origin, callback) {
@@ -24,6 +30,7 @@ app.use(
       const normalized = origin.replace(/\/$/, "");
       if (
         allowedOrigins.includes(normalized) ||
+        sentraFrontendVercelOrigin.test(normalized) ||
         normalized.startsWith("http://localhost:") ||
         normalized.startsWith("http://127.0.0.1:")
       ) {
