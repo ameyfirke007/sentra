@@ -1,22 +1,40 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import Sidebar from "../components/sidebar";
 import DashboardNavbar from "../components/DashboardNavbar";
+import AwarenessSection from "../components/AwarenessSection";
 import { useAuth } from "../context/AuthContext";
+import API from "../services/api";
 import "./AwarenessHub.css";
 
 function AwarenessHub() {
   const { user } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("Home");
+  const [liveItems, setLiveItems] = useState([]);
+  const [liveLoading, setLiveLoading] = useState(true);
+  const [liveError, setLiveError] = useState("");
 
-  const helplines = [
-    { title: "Campus Security Emergency", phone: "1-800-555-0199", availability: "24/7 Available" },
-    { title: "Student Counseling & Mental Health", phone: "1-800-555-0144", availability: "Mon-Fri 8AM - 8PM" },
-    { title: "Anti-Ragging Helpline", phone: "1800-180-5522", availability: "Toll Free 24/7" },
-    { title: "Medical Emergency Unit", phone: "1-800-555-0112", availability: "24/7 On Campus" },
-  ];
+  useEffect(() => {
+    let mounted = true;
+    API.get("/awareness")
+      .then((res) => {
+        if (!mounted) return;
+        setLiveItems(Array.isArray(res.data?.items) ? res.data.items : []);
+      })
+      .catch((err) => {
+        if (!mounted) return;
+        console.error("Failed to load Awareness Hub:", err);
+        setLiveError("Unable to load Awareness Hub content.");
+      })
+      .finally(() => {
+        if (mounted) setLiveLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const policies = [
     { title: "Policy on Prevention of Bullying", category: "Conduct", updated: "Jan 2026" },
@@ -24,6 +42,12 @@ function AwarenessHub() {
     { title: "Campus Cybersecurity & Data Privacy", category: "IT Policy", updated: "Feb 2026" },
     { title: "Hostel & Resident Safety Regulations", category: "Campus Rules", updated: "Apr 2026" },
   ];
+
+  const helplineSections = liveItems.filter((item) => item.section === "helpline");
+  const guidelineSections = liveItems.filter(
+    (item) => item.section === "guideline" || item.section === "prevention"
+  );
+  const policySections = liveItems.filter((item) => item.section === "policy");
 
   const content = (
     <main className="awareness-container" style={user ? { paddingTop: "24px" } : {}}>
@@ -108,21 +132,53 @@ function AwarenessHub() {
         {activeTab === "Helplines" && (
           <div className="helplines-section">
             <h2>Emergency Helpline Contacts</h2>
-            <div className="helpline-grid">
-              {helplines.map((item, idx) => (
-                <div className="helpline-card" key={idx}>
-                  <h4>{item.title}</h4>
-                  <p className="phone-number">{item.phone}</p>
-                  <span className="availability">{item.availability}</span>
-                </div>
-              ))}
-            </div>
+            {liveLoading ? (
+              <p style={{ color: "#64748b", marginTop: "12px" }}>Loading helplines...</p>
+            ) : liveError ? (
+              <p style={{ color: "#dc2626", marginTop: "12px" }}>{liveError}</p>
+            ) : helplineSections.length === 0 ? (
+              <p style={{ color: "#64748b", marginTop: "12px" }}>No helpline contacts published right now.</p>
+            ) : (
+              <div className="helpline-grid">
+                {helplineSections.flatMap((sec) =>
+                  (sec.items || []).map((line, idx) => {
+                    const colonIdx = line.indexOf(":");
+                    const title = colonIdx > 0 ? line.slice(0, colonIdx).trim() : sec.title;
+                    const value = colonIdx > 0 ? line.slice(colonIdx + 1).trim() : line;
+                    return (
+                      <div className="helpline-card" key={`${sec._id}-${idx}`}>
+                        <h4>{title}</h4>
+                        <p className="phone-number">{value}</p>
+                        <span className="availability">{sec.title}</span>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
           </div>
         )}
 
         {activeTab === "Policies" && (
           <div className="policies-section">
             <h2>Official Institutional Policies</h2>
+            {policySections.length > 0 && (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "16px", marginTop: "16px", marginBottom: "24px" }}>
+                {policySections.map((sec) => (
+                  <div key={sec._id} style={{ background: "#f8fafc", padding: "18px", borderRadius: "10px", border: "1px solid #e2e8f0" }}>
+                    <h4 style={{ margin: "0 0 8px 0", color: "#1e3a8a" }}>
+                      {sec.icon || "📄"} {sec.title}
+                    </h4>
+                    {sec.description && <p style={{ fontSize: "13px", color: "#475569", margin: "0 0 8px 0" }}>{sec.description}</p>}
+                    {sec.items?.length > 0 && (
+                      <ul className="tips-list" style={{ marginTop: "8px", fontSize: "13px" }}>
+                        {sec.items.map((line, i) => <li key={i}>{line}</li>)}
+                      </ul>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
             <div className="policies-list">
               {policies.map((pol, idx) => (
                 <div className="policy-item" key={idx}>
@@ -140,21 +196,39 @@ function AwarenessHub() {
         {activeTab === "Safety Tips" && (
           <div className="tips-section">
             <h2>Campus Safety Practices</h2>
-            <ul className="tips-list">
-              <li><strong>Report early:</strong> Never delay reporting suspicious activities or safety threats.</li>
-              <li><strong>Use anonymous channels:</strong> Sentra allows 100% anonymous submission if you fear retaliation.</li>
-              <li><strong>Keep emergency contacts saved:</strong> Save campus security and local helplines on speed dial.</li>
-              <li><strong>Travel in groups:</strong> Use well-lit campus paths during late hours.</li>
-            </ul>
+            {liveLoading ? (
+              <p style={{ color: "#64748b", marginTop: "12px" }}>Loading safety guidelines...</p>
+            ) : liveError ? (
+              <p style={{ color: "#dc2626", marginTop: "12px" }}>{liveError}</p>
+            ) : guidelineSections.length === 0 ? (
+              <p style={{ color: "#64748b", marginTop: "12px" }}>No safety guidelines published right now.</p>
+            ) : (
+              guidelineSections.map((sec) => (
+                <div key={sec._id} style={{ marginTop: "18px" }}>
+                  <h3 style={{ color: "#1e3a8a", fontSize: "17px", marginBottom: "8px" }}>
+                    {sec.icon || "🛡️"} {sec.title}
+                  </h3>
+                  {sec.description && (
+                    <p style={{ color: "#475569", fontSize: "14px", marginBottom: "8px" }}>{sec.description}</p>
+                  )}
+                  <ul className="tips-list">
+                    {(sec.items || []).map((line, i) => (
+                      <li key={i}>{line}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))
+            )}
           </div>
         )}
 
         {activeTab === "Home" && (
           <div className="overview-hub-section">
-            <h2>Building an Inclusive & Responsive Campus Community</h2>
-            <p>
-              Sentra Awareness Hub empowers students, faculty, and administration with knowledge, rights, and fast action pathways. Explore policies above or report any incident immediately.
+            <h2 style={{ marginBottom: "8px" }}>Building an Inclusive &amp; Responsive Campus Community</h2>
+            <p style={{ marginBottom: "20px", color: "#475569" }}>
+              Sentra Awareness Hub empowers students, faculty, and administration with knowledge, rights, and fast action pathways. Explore guidance below or report any incident immediately.
             </p>
+            <AwarenessSection canEdit={false} showHeader={false} />
           </div>
         )}
       </div>

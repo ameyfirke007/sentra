@@ -51,6 +51,7 @@ const authRoutes = require("./routes/authRoutes");
 const incidentRoutes = require("./routes/incidentRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
 const uploadRoutes = require("./routes/uploadRoutes");
+const awarenessRoutes = require("./routes/awarenessRoutes");
 
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
@@ -81,6 +82,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/incidents", incidentRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/upload", uploadRoutes);
+app.use("/api/awareness", awarenessRoutes);
 
 if (!process.env.MONGO_URI || !process.env.JWT_SECRET) {
   console.error("FATAL: Missing MONGO_URI or JWT_SECRET in environment");

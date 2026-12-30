@@ -6,13 +6,27 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 const MAX_TOTAL_SIZE = 30 * 1024 * 1024; // 30 MB
 const MAX_FILES = 3;
 
-const ALLOWED_EXTENSIONS = [".mp3", ".png", ".jpg", ".jpeg"];
+const IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg"];
+const VIDEO_EXTENSIONS = [".mp4", ".mov", ".webm", ".mkv", ".avi", ".m4v", ".3gp", ".ogg"];
 
-const ALLOWED_MIME_TYPES = [
-  "audio/mpeg",
-  "audio/mp3",
+const IMAGE_MIME_TYPES = [
   "image/png",
   "image/jpeg",
+  "image/jpg",
+];
+
+const VIDEO_MIME_TYPES = [
+  "video/mp4",
+  "video/x-mp4",
+  "video/quicktime",
+  "video/webm",
+  "video/x-matroska",
+  "video/x-msvideo",
+  "video/avi",
+  "video/msvideo",
+  "video/x-m4v",
+  "video/3gpp",
+  "video/ogg",
 ];
 
 
@@ -27,6 +41,7 @@ export default function EvidenceUpload({
 
   const fileInputRef = useRef(null);
   const photoInputRef = useRef(null);
+  const videoInputRef = useRef(null);
 
   // --------------------------------------------------
   // Upload ONE file to backend -> Cloudinary
@@ -77,28 +92,29 @@ export default function EvidenceUpload({
 
     // Validate individual files
     for (const file of newFilesArray) {
-      const ext =
-        "." +
-        (file.name.split(".").pop() || "").toLowerCase();
+      const dotIdx = file.name.lastIndexOf(".");
+      const ext = dotIdx >= 0 ? file.name.slice(dotIdx).toLowerCase() : "";
+      const mime = (file.type || "").toLowerCase();
+      const isGenericMime = mime === "" || mime === "application/octet-stream";
 
-      const isExtValid =
-        ALLOWED_EXTENSIONS.includes(ext);
+      const isValidImage =
+        IMAGE_EXTENSIONS.includes(ext) &&
+        (isGenericMime || IMAGE_MIME_TYPES.includes(mime));
 
-      const isMimeValid =
-        ALLOWED_MIME_TYPES.includes(
-          file.type.toLowerCase()
-        );
+      const isValidVideo =
+        VIDEO_EXTENSIONS.includes(ext) &&
+        (isGenericMime || VIDEO_MIME_TYPES.includes(mime) || mime.startsWith("video/"));
 
-      if (!isExtValid || !isMimeValid) {
+      if (!isValidImage && !isValidVideo) {
         setErrorMessage(
-          "Invalid file type. Only MP3, PNG, JPG and JPEG files are allowed."
+          "Invalid file type. Only photos (PNG, JPG, JPEG) and videos (MP4, MOV, WEBM, MKV, AVI) are allowed."
         );
         return;
       }
 
       if (file.size > MAX_FILE_SIZE) {
         setErrorMessage(
-          `File "${file.name}" is too large. Maximum size is 10 MB.`
+          `File "${file.name}" is larger than 10 MB.`
         );
         return;
       }
@@ -151,10 +167,15 @@ export default function EvidenceUpload({
         error
       );
 
-      setErrorMessage(
-        error.message ||
-          "Failed to upload evidence. Please try again."
-      );
+      const status = error.response?.status;
+      const serverMessage = error.response?.data?.message;
+      const message =
+        serverMessage ||
+        (status === 413
+          ? "File is larger than 10 MB."
+          : "Failed to upload evidence. Please try again.");
+
+      setErrorMessage(message);
     } finally {
       setUploading(false);
     }
@@ -232,19 +253,17 @@ export default function EvidenceUpload({
   };
 
   // --------------------------------------------------
-  // Check audio
+  // Check video
   // --------------------------------------------------
-  const isAudio = (file) => {
-    const ext =
-      file.name
-        ?.split(".")
-        .pop()
-        ?.toLowerCase();
+  const isVideo = (file) => {
+    const fileName = file.name || file.original_name || "";
+    const dotIdx = fileName.lastIndexOf(".");
+    const ext = dotIdx >= 0 ? fileName.slice(dotIdx).toLowerCase() : "";
 
     return (
-      ext === "mp3" ||
-      file.type?.startsWith("audio/") ||
-      file.mime_type?.startsWith("audio/")
+      VIDEO_EXTENSIONS.includes(ext) ||
+      file.type?.toLowerCase().startsWith("video/") ||
+      file.mime_type?.toLowerCase().startsWith("video/")
     );
   };
 
@@ -280,8 +299,8 @@ export default function EvidenceUpload({
         </h4>
 
         <p className="evidence-upload-subtitle">
-          Upload supporting photos or audio notes
-          to expedite review. Maximum 10MB per file.
+          Upload supporting photos or videos
+          to expedite review. Maximum 10 MB per file.
         </p>
       </div>
 
@@ -349,7 +368,7 @@ export default function EvidenceUpload({
         type="file"
         ref={fileInputRef}
         onChange={handleInputChange}
-        accept=".mp3,.png,.jpg,.jpeg,audio/mpeg,image/png,image/jpeg"
+        accept=".mp4,.mov,.webm,.mkv,.avi,.m4v,.3gp,.ogg,.png,.jpg,.jpeg,video/*,image/png,image/jpeg"
         multiple
         style={{ display: "none" }}
         disabled={isUploadDisabled}
@@ -362,6 +381,16 @@ export default function EvidenceUpload({
         onChange={handleInputChange}
         accept=".png,.jpg,.jpeg,image/png,image/jpeg"
         capture="environment"
+        style={{ display: "none" }}
+        disabled={isUploadDisabled}
+      />
+
+      {/* VIDEO INPUT */}
+      <input
+        type="file"
+        ref={videoInputRef}
+        onChange={handleInputChange}
+        accept=".mp4,.mov,.webm,.mkv,.avi,.m4v,.3gp,.ogg,video/*"
         style={{ display: "none" }}
         disabled={isUploadDisabled}
       />
@@ -420,11 +449,11 @@ export default function EvidenceUpload({
         </p>
 
         <div className="evidence-badge-pill">
-          PNG, JPG, MP3 up to 10MB
+          PNG, JPG, MP4 & Videos up to 10 MB
         </div>
       </div>
 
-      {/* PHOTO BUTTON */}
+      {/* PHOTO & VIDEO BUTTONS */}
       <div className="evidence-quick-actions">
         <button
           type="button"
@@ -465,6 +494,49 @@ export default function EvidenceUpload({
             ? "Uploading..."
             : "Take / Choose Photo"}
         </button>
+
+        <button
+          type="button"
+          className="evidence-action-btn"
+          onClick={() => {
+            if (!isUploadDisabled) {
+              videoInputRef.current?.click();
+            } else if (
+              files.length >= MAX_FILES
+            ) {
+              setErrorMessage(
+                "You can upload a maximum of 3 evidence files."
+              );
+            }
+          }}
+          disabled={isUploadDisabled}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <polygon points="23 7 16 12 23 17 23 7" />
+
+            <rect
+              x="1"
+              y="5"
+              width="15"
+              height="14"
+              rx="2"
+              ry="2"
+            />
+          </svg>
+
+          {uploading
+            ? "Uploading..."
+            : "Upload Video"}
+        </button>
       </div>
 
       {/* UPLOADED FILES */}
@@ -498,8 +570,8 @@ export default function EvidenceUpload({
 
           {files.map((file, index) => {
 
-            const isAudioFile =
-              isAudio(file);
+            const isVideoFile =
+              isVideo(file);
 
             const sizeInMB = (
               (file.size ||
@@ -518,13 +590,13 @@ export default function EvidenceUpload({
 
                   <div
                     className={`evidence-file-icon-box ${
-                      isAudioFile
-                        ? "audio"
+                      isVideoFile
+                        ? "video"
                         : ""
                     }`}
                   >
 
-                    {isAudioFile ? (
+                    {isVideoFile ? (
 
                       <svg
                         width="22"
@@ -536,18 +608,15 @@ export default function EvidenceUpload({
                         strokeLinecap="round"
                         strokeLinejoin="round"
                       >
-                        <path d="M9 18V5l12-2v13" />
+                        <polygon points="23 7 16 12 23 17 23 7" />
 
-                        <circle
-                          cx="6"
-                          cy="18"
-                          r="3"
-                        />
-
-                        <circle
-                          cx="18"
-                          cy="16"
-                          r="3"
+                        <rect
+                          x="1"
+                          y="5"
+                          width="15"
+                          height="14"
+                          rx="2"
+                          ry="2"
                         />
                       </svg>
 

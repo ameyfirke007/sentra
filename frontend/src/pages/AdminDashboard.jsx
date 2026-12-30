@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Sidebar from "../components/sidebar";
 import DashboardNavbar from "../components/DashboardNavbar";
 import StatusDropdown from "../components/StatusDropdown";
+import AwarenessSection from "../components/AwarenessSection";
 import API, { API_ORIGIN } from "../services/api";
 import { useToast } from "../context/ToastContext";
 import "../App.css";
@@ -1202,63 +1203,11 @@ function AdminDashboard() {
               </div>
             </div>
           ) : activeTab === "awareness" ? (
-            /* ── Awareness Hub Section ── */
-            <div className="recent-reports-card">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-                <div>
-                  <h3 style={{ margin: "0 0 4px 0", fontSize: "20px" }}>Campus Awareness & Safety Guidance</h3>
-                  <p style={{ margin: 0, fontSize: "13px", color: "#64748b" }}>
-                    Safety resources, emergency protocols, and support services for our university community.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setActiveTab("dashboard")}
-                  style={{ padding: "6px 12px", fontSize: "12px" }}
-                >
-                  ← Back to Dashboard
-                </button>
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "18px" }}>
-                <div style={{ background: "#f8fafc", padding: "18px", borderRadius: "10px", border: "1px solid #e2e8f0" }}>
-                  <h4 style={{ margin: "0 0 10px 0", color: "#1e3a8a", display: "flex", alignItems: "center", gap: "8px" }}>
-                    <span>🛡️</span> Safety Guidelines
-                  </h4>
-                  <ul style={{ paddingLeft: "18px", margin: 0, fontSize: "13px", color: "#475569", lineHeight: "1.8" }}>
-                    <li>Keep emergency helpline numbers saved on speed dial.</li>
-                    <li>Utilize campus designated well-lit night paths after 8:00 PM.</li>
-                    <li>Report broken corridor lighting and malfunctioning security doors promptly.</li>
-                    <li>Never leave personal belongings unattended in libraries or labs.</li>
-                  </ul>
-                </div>
-
-                <div style={{ background: "#f8fafc", padding: "18px", borderRadius: "10px", border: "1px solid #e2e8f0" }}>
-                  <h4 style={{ margin: "0 0 10px 0", color: "#1e3a8a", display: "flex", alignItems: "center", gap: "8px" }}>
-                    <span>📞</span> 24/7 Helplines
-                  </h4>
-                  <ul style={{ listStyle: "none", padding: 0, margin: 0, fontSize: "13px", color: "#475569", lineHeight: "2" }}>
-                    <li><strong>Campus Dispatch Control:</strong> +1 (800) 555-SAFE</li>
-                    <li><strong>Campus Medical Emergency:</strong> +1 (800) 555-MED1</li>
-                    <li><strong>Student Counseling Support:</strong> +1 (800) 555-CARE</li>
-                    <li><strong>Women Helpline / Grievance:</strong> +1 (800) 555-HELP</li>
-                  </ul>
-                </div>
-
-                <div style={{ background: "#f8fafc", padding: "18px", borderRadius: "10px", border: "1px solid #e2e8f0" }}>
-                  <h4 style={{ margin: "0 0 10px 0", color: "#1e3a8a", display: "flex", alignItems: "center", gap: "8px" }}>
-                    <span>🤝</span> Incident Prevention
-                  </h4>
-                  <ul style={{ paddingLeft: "18px", margin: 0, fontSize: "13px", color: "#475569", lineHeight: "1.8" }}>
-                    <li>Zero tolerance policy regarding bullying, ragging, or discrimination.</li>
-                    <li>Whistleblower protections are enforced by university compliance.</li>
-                    <li>Digital safety guidelines apply to all collegiate discussion portals.</li>
-                    <li>Bystander intervention support is available to all students.</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
+            /* ── Awareness Hub Section (Admin can add/edit/delete) ── */
+            <AwarenessSection
+              canEdit={true}
+              onBack={() => setActiveTab("dashboard")}
+            />
           ) : activeTab === "incidents" ? (
             /* ── VIEW: INCIDENTS ONLY (When clicking Incident Management in sidebar) ── */
             <div style={{ width: "100%" }}>

@@ -37,6 +37,26 @@ const normalizeStatus = (status) => {
   return "Pending";
 };
 
+/**
+ * Checks whether the given staff user is the assigned handler for an incident.
+ */
+const isAssignedStaffForIncident = (incident, user) => {
+  if (!incident || !user) return false;
+  if (incident.assignedAdmin && user._id && incident.assignedAdmin.toString() === user._id.toString()) {
+    return true;
+  }
+  const assignedStr = (incident.assignedTo || "").trim().toLowerCase();
+  if (!assignedStr || assignedStr === "not assigned" || assignedStr === "unassigned") {
+    return false;
+  }
+  const userName = (user.name || "").trim().toLowerCase();
+  const userUsername = (user.username || "").trim().toLowerCase();
+  return (
+    (userName && assignedStr === userName) ||
+    (userUsername && assignedStr === userUsername)
+  );
+};
+
 // ==========================================
 // 1. CREATE INCIDENT (Student / Staff)
 // ==========================================
@@ -407,6 +427,22 @@ const updateIncidentStatus = async (req, res) => {
       return res.status(404).json({ message: "Incident not found." });
     }
 
+    // Only admin OR the assigned staff member can change incident status
+    if (req.user.role !== "admin") {
+      const currentUser = await User.findById(req.user.userId).select("name username role").lean();
+      if (!currentUser || !isAssignedStaffForIncident(incident, currentUser)) {
+        const assignedLabel =
+          incident.assignedTo &&
+          incident.assignedTo !== "Not Assigned" &&
+          incident.assignedTo !== "Unassigned"
+            ? `Only ${incident.assignedTo} can change this incident's status.`
+            : "This incident is not assigned to you. Only the assigned staff member can change its status.";
+        return res.status(403).json({
+          message: `Access denied. ${assignedLabel}`,
+        });
+      }
+    }
+
     const oldStatus = incident.status;
     incident.status = status;
     incident.statusHistory.push({
@@ -460,7 +496,17 @@ const assignIncident = async (req, res) => {
     }
 
     const trimmedAssignedTo = assignedTo.trim();
+    const escapedName = trimmedAssignedTo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const matchedStaffUser = await User.findOne({
+      role: "staff",
+      $or: [
+        { name: new RegExp("^" + escapedName + "$", "i") },
+        { username: new RegExp("^" + escapedName + "$", "i") },
+      ],
+    });
+
     incident.assignedTo = trimmedAssignedTo;
+    incident.assignedAdmin = matchedStaffUser ? matchedStaffUser._id : undefined;
     if (incident.status === "Pending") {
       incident.status = "In Review";
       incident.statusHistory.push({
@@ -486,19 +532,9 @@ const assignIncident = async (req, res) => {
 
     // 1. Notify the assigned staff member in MongoDB
     try {
-      const escapedName = trimmedAssignedTo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const staffUser = await User.findOne({
-        role: "staff",
-        $or: [
-          { name: new RegExp("^" + escapedName + "$", "i") },
-          { username: new RegExp("^" + escapedName + "$", "i") },
-          { name: new RegExp(escapedName.replace(/^Prof\.?\s+/i, ""), "i") },
-        ],
-      });
-
-      if (staffUser) {
+      if (matchedStaffUser) {
         await Notification.create({
-          recipient: staffUser._id,
+          recipient: matchedStaffUser._id,
           title: `Assigned to Incident #${incident.referenceId}`,
           message: `You are assigned to incident #${incident.referenceId} (${incident.category || "Incident"} - "${incident.title || "Report"}") on ${formattedDate} at ${formattedTime}. Location: ${incident.location || "Campus"}.`,
           referenceId: incident.referenceId,
@@ -554,6 +590,22 @@ const resolveIncidentOutcome = async (req, res) => {
 
     if (!incident) {
       return res.status(404).json({ message: "Incident not found." });
+    }
+
+    // Only admin OR the assigned staff member can resolve an incident
+    if (req.user.role !== "admin") {
+      const currentUser = await User.findById(req.user.userId).select("name username role").lean();
+      if (!currentUser || !isAssignedStaffForIncident(incident, currentUser)) {
+        const assignedLabel =
+          incident.assignedTo &&
+          incident.assignedTo !== "Not Assigned" &&
+          incident.assignedTo !== "Unassigned"
+            ? `Only ${incident.assignedTo} can resolve this incident.`
+            : "This incident is not assigned to you. Only the assigned staff member can resolve it.";
+        return res.status(403).json({
+          message: `Access denied. ${assignedLabel}`,
+        });
+      }
     }
 
     incident.status = "Resolved";

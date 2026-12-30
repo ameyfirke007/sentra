@@ -35,7 +35,7 @@ Administrators and authorized staff can efficiently review reports, assign respo
 ### 📎 Evidence Management
 - Upload supporting evidence directly to Cloudinary.
 - In-memory file handling using Multer.
-- Supported formats: PNG, JPG, JPEG, and MP3.
+- Supported formats: PNG, JPG, JPEG, and videos (MP4, MOV, WEBM, MKV, AVI, M4V, 3GP, OGG).
 - Maximum file size: 10 MB per file.
 
 ### 🔎 Unique Reference Tracking
@@ -352,7 +352,7 @@ Sentra exposes RESTful APIs for authentication, incident management, notificatio
 |---|---|---|---|
 | POST | `/evidence` | Public / Auth | Upload evidence to Cloudinary |
 
-**Supported formats:** PNG, JPG, JPEG, MP3
+**Supported formats:** PNG, JPG, JPEG, and videos (MP4, MOV, WEBM, MKV, AVI, M4V, 3GP, OGG)
 
 **Maximum file size:** 10 MB per file.
 

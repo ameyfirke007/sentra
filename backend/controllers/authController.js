@@ -469,10 +469,11 @@ const adminDeleteUser = async (req, res) => {
     const matchCriteria = [];
     if (userToDelete.name) matchCriteria.push({ assignedTo: userToDelete.name });
     if (userToDelete.username) matchCriteria.push({ assignedTo: userToDelete.username });
+    matchCriteria.push({ assignedAdmin: id });
     if (matchCriteria.length > 0) {
       await Incident.updateMany(
         { $or: matchCriteria },
-        { $set: { assignedTo: "Not Assigned" } }
+        { $set: { assignedTo: "Not Assigned" }, $unset: { assignedAdmin: "" } }
       );
     }
 

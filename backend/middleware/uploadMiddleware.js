@@ -27,26 +27,42 @@ const storage = multer.diskStorage({
   },
 });
 
-// File Filter (Strict Whitelist: MP3, PNG, JPG, JPEG only)
+// File Filter (Strict Whitelist: Images & Videos only)
 const fileFilter = (req, file, cb) => {
-  const allowedMimeTypes = [
-    "image/jpeg",
-    "image/png",
-    "audio/mpeg",
-    "audio/mp3",
+  const imageExtensions = [".jpg", ".jpeg", ".png"];
+  const videoExtensions = [".mp4", ".mov", ".webm", ".mkv", ".avi", ".m4v", ".3gp", ".ogg"];
+  const imageMimeTypes = ["image/jpeg", "image/jpg", "image/png"];
+  const videoMimeTypes = [
+    "video/mp4",
+    "video/x-mp4",
+    "video/quicktime",
+    "video/webm",
+    "video/x-matroska",
+    "video/x-msvideo",
+    "video/avi",
+    "video/msvideo",
+    "video/x-m4v",
+    "video/3gpp",
+    "video/ogg",
   ];
-  const allowedExtensions = [".jpg", ".jpeg", ".png", ".mp3"];
+
   const ext = path.extname(file.originalname || "").toLowerCase();
+  const mime = (file.mimetype || "").toLowerCase();
+  const isGenericMime = mime === "" || mime === "application/octet-stream";
 
-  const mimeMatch = allowedMimeTypes.includes(file.mimetype);
-  const extMatch = allowedExtensions.includes(ext);
+  const isValidImage =
+    imageExtensions.includes(ext) &&
+    (isGenericMime || imageMimeTypes.includes(mime));
+  const isValidVideo =
+    videoExtensions.includes(ext) &&
+    (isGenericMime || videoMimeTypes.includes(mime) || mime.startsWith("video/"));
 
-  if (mimeMatch || extMatch) {
+  if (isValidImage || isValidVideo) {
     cb(null, true);
   } else {
     cb(
       new Error(
-        "Invalid file type. Only MP3, PNG, JPG and JPEG files are allowed."
+        "Invalid file type. Only photos (PNG, JPG, JPEG) and videos (MP4, MOV, WEBM, MKV, AVI) are allowed."
       ),
       false
     );
@@ -75,8 +91,9 @@ const uploadEvidence = (req, res, next) => {
   uploadHandler(req, res, function (err) {
     if (err instanceof multer.MulterError) {
       if (err.code === "LIMIT_FILE_SIZE") {
-        return res.status(400).json({
-          message: "File is too large. Maximum size is 10 MB.",
+        return res.status(413).json({
+          success: false,
+          message: "File is larger than 10 MB.",
         });
       }
       if (

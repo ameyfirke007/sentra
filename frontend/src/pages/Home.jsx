@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
+import AwarenessSection from "../components/AwarenessSection";
 import { useAuth } from "../context/AuthContext";
 import API from "../services/api";
 import "./Home.css";
@@ -407,47 +408,11 @@ function Home() {
       <section className="section-container" id="awareness" style={{ padding: "40px 48px", background: "#f1f5f9" }}>
         <div className="section-header">
           <span className="section-tag">Campus Safety Resources</span>
-          <h2>Awareness & Emergency Guidance</h2>
+          <h2>Awareness &amp; Emergency Guidance</h2>
           <p>Essential guidance, preventive tips, and 24/7 contacts to keep our educational community safe.</p>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "20px" }}>
-          <div style={{ background: "white", padding: "24px", borderRadius: "10px", boxShadow: "0 2px 10px rgba(0,0,0,0.04)" }}>
-            <h3 style={{ color: "#1e3a8a", marginBottom: "12px", display: "flex", alignItems: "center", gap: "8px" }}>
-              <span>🛡️</span> Safety Guidelines
-            </h3>
-            <ul style={{ paddingLeft: "20px", lineHeight: "1.8", color: "#475569", fontSize: "14px" }}>
-              <li>Stay alert when walking through campus at late night hours.</li>
-              <li>Keep emergency helpline numbers on speed dial.</li>
-              <li>Always report malfunctioning lighting or door locks in residences.</li>
-              <li>Use official campus designated transport corridors after 8:00 PM.</li>
-            </ul>
-          </div>
-
-          <div style={{ background: "white", padding: "24px", borderRadius: "10px", boxShadow: "0 2px 10px rgba(0,0,0,0.04)" }}>
-            <h3 style={{ color: "#1e3a8a", marginBottom: "12px", display: "flex", alignItems: "center", gap: "8px" }}>
-              <span>📞</span> Emergency Helplines
-            </h3>
-            <ul style={{ listStyle: "none", padding: 0, lineHeight: "2", color: "#475569", fontSize: "14px" }}>
-              <li><strong>Campus Control Room:</strong> +1 (800) 555-SAFE</li>
-              <li><strong>Medical Emergency Response:</strong> +1 (800) 555-MED1</li>
-              <li><strong>Student Counseling Support:</strong> +1 (800) 555-CARE</li>
-              <li><strong>Women Helpline / Grievance:</strong> +1 (800) 555-HELP</li>
-            </ul>
-          </div>
-
-          <div style={{ background: "white", padding: "24px", borderRadius: "10px", boxShadow: "0 2px 10px rgba(0,0,0,0.04)" }}>
-            <h3 style={{ color: "#1e3a8a", marginBottom: "12px", display: "flex", alignItems: "center", gap: "8px" }}>
-              <span>🤝</span> Incident Prevention
-            </h3>
-            <ul style={{ paddingLeft: "20px", lineHeight: "1.8", color: "#475569", fontSize: "14px" }}>
-              <li>Zero-tolerance policy towards hazing, bullying, and harassment.</li>
-              <li>Bystander intervention training is accessible via student portal.</li>
-              <li>Strict confidentiality guaranteed for all verified whistleblowers.</li>
-              <li>Digital harassment awareness for online collegiate forums.</li>
-            </ul>
-          </div>
-        </div>
+        <AwarenessSection canEdit={false} showHeader={false} />
 
         <div style={{ textAlign: "center", marginTop: "24px" }}>
           <Link to="/awareness" className="hero-primary" style={{ display: "inline-block" }}>

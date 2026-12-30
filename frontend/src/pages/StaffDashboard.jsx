@@ -4,6 +4,7 @@ import Sidebar from "../components/sidebar";
 import DashboardNavbar from "../components/DashboardNavbar";
 import StatusDropdown from "../components/StatusDropdown";
 import EvidenceUpload from "../components/EvidenceUpload";
+import AwarenessSection from "../components/AwarenessSection";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import API, { API_ORIGIN } from "../services/api";
@@ -11,7 +12,7 @@ import "../App.css";
 import "./Dashboard.css";
 
 function StaffDashboard() {
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const { showSuccess, showError } = useToast();
   const navigate = useNavigate();
 
@@ -172,10 +173,37 @@ function StaffDashboard() {
       }
     } catch (err) {
       console.error("Failed to update status:", err);
-      showError("Failed to update status.");
+      showError(err.response?.data?.message || "Failed to update status.");
     } finally {
       setActionLoading(false);
     }
+  };
+
+  // Only admin or the specifically assigned staff member can change an incident's status
+  const isAssignedToMe = (inc) => {
+    if (!user || !inc) return false;
+    if (user.role === "admin") return true;
+
+    const assignedId =
+      typeof inc.assignedAdmin === "object"
+        ? inc.assignedAdmin?._id || inc.assignedAdmin?.id
+        : inc.assignedAdmin;
+    const myId = user.id || user._id;
+    if (assignedId && myId && String(assignedId) === String(myId)) {
+      return true;
+    }
+
+    const assignedStr = (inc.assignedTo || "").trim().toLowerCase();
+    if (!assignedStr || assignedStr === "not assigned" || assignedStr === "unassigned") {
+      return false;
+    }
+
+    const myName = (user.name || "").trim().toLowerCase();
+    const myUsername = (user.username || "").trim().toLowerCase();
+    return (
+      (myName && assignedStr === myName) ||
+      (myUsername && assignedStr === myUsername)
+    );
   };
 
 
@@ -572,13 +600,41 @@ function StaffDashboard() {
                                 Preview
                               </button>
 
-                              {/* Update Status Dropdown (Requirement 36) */}
-                              <StatusDropdown
-                                value={normalizeStatus(inc.status)}
-                                options={["Pending", "In Review", "Resolved"]}
-                                onChange={(newStatus) => handleUpdateStatus(inc._id, newStatus)}
-                                className="table-action-status"
-                              />
+                              {/* Update Status Dropdown — only enabled for assigned staff / admin */}
+                              {isAssignedToMe(inc) ? (
+                                <StatusDropdown
+                                  value={normalizeStatus(inc.status)}
+                                  options={["Pending", "In Review", "Resolved"]}
+                                  onChange={(newStatus) => handleUpdateStatus(inc._id, newStatus)}
+                                  className="table-action-status"
+                                />
+                              ) : (
+                                <span
+                                  title={
+                                    inc.assignedTo &&
+                                    inc.assignedTo !== "Not Assigned" &&
+                                    inc.assignedTo !== "Unassigned"
+                                      ? `Only ${inc.assignedTo} can change status`
+                                      : "Only the assigned staff member can change status"
+                                  }
+                                  style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "5px",
+                                    height: "36px",
+                                    padding: "0 12px",
+                                    borderRadius: "8px",
+                                    fontSize: "12px",
+                                    fontWeight: 600,
+                                    color: "#64748b",
+                                    background: "#f1f5f9",
+                                    border: "1px solid #cbd5e1",
+                                    whiteSpace: "nowrap",
+                                  }}
+                                >
+                                  🔒 View Only
+                                </span>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -869,62 +925,10 @@ function StaffDashboard() {
               VIEW 3: AWARENESS HUB (Exact same as student awareness hub)
              ══════════════════════════════════════════════════════════════════ */}
           {activeTab === "awareness" && (
-            <div className="recent-reports-card">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-                <div>
-                  <h3 style={{ margin: "0 0 4px 0", fontSize: "20px" }}>Campus Awareness & Safety Guidance</h3>
-                  <p style={{ margin: 0, fontSize: "13px", color: "#64748b" }}>
-                    Safety resources, emergency protocols, and support services for our university community.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setActiveTab("dashboard")}
-                  style={{ padding: "6px 12px", fontSize: "12px" }}
-                >
-                  ← Back to Dashboard
-                </button>
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "18px" }}>
-                <div style={{ background: "#f8fafc", padding: "18px", borderRadius: "10px", border: "1px solid #e2e8f0" }}>
-                  <h4 style={{ margin: "0 0 10px 0", color: "#1e3a8a", display: "flex", alignItems: "center", gap: "8px" }}>
-                    <span>🛡️</span> Safety Guidelines
-                  </h4>
-                  <ul style={{ paddingLeft: "18px", margin: 0, fontSize: "13px", color: "#475569", lineHeight: "1.8" }}>
-                    <li>Keep emergency helpline numbers saved on speed dial.</li>
-                    <li>Utilize campus designated well-lit night paths after 8:00 PM.</li>
-                    <li>Report broken corridor lighting and malfunctioning security doors promptly.</li>
-                    <li>Never leave personal belongings unattended in libraries or labs.</li>
-                  </ul>
-                </div>
-
-                <div style={{ background: "#f8fafc", padding: "18px", borderRadius: "10px", border: "1px solid #e2e8f0" }}>
-                  <h4 style={{ margin: "0 0 10px 0", color: "#1e3a8a", display: "flex", alignItems: "center", gap: "8px" }}>
-                    <span>📞</span> 24/7 Helplines
-                  </h4>
-                  <ul style={{ listStyle: "none", padding: 0, margin: 0, fontSize: "13px", color: "#475569", lineHeight: "2" }}>
-                    <li><strong>Campus Dispatch Control:</strong> +1 (800) 555-SAFE</li>
-                    <li><strong>Campus Medical Emergency:</strong> +1 (800) 555-MED1</li>
-                    <li><strong>Student Counseling Support:</strong> +1 (800) 555-CARE</li>
-                    <li><strong>Women Helpline / Grievance:</strong> +1 (800) 555-HELP</li>
-                  </ul>
-                </div>
-
-                <div style={{ background: "#f8fafc", padding: "18px", borderRadius: "10px", border: "1px solid #e2e8f0" }}>
-                  <h4 style={{ margin: "0 0 10px 0", color: "#1e3a8a", display: "flex", alignItems: "center", gap: "8px" }}>
-                    <span>🤝</span> Incident Prevention
-                  </h4>
-                  <ul style={{ paddingLeft: "18px", margin: 0, fontSize: "13px", color: "#475569", lineHeight: "1.8" }}>
-                    <li>Zero tolerance policy regarding bullying, ragging, or discrimination.</li>
-                    <li>Whistleblower protections are enforced by university compliance.</li>
-                    <li>Digital safety guidelines apply to all collegiate discussion portals.</li>
-                    <li>Bystander intervention support is available to all students.</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
+            <AwarenessSection
+              canEdit={false}
+              onBack={() => setActiveTab("dashboard")}
+            />
           )}
         </main>
       </div>
@@ -1054,30 +1058,55 @@ function StaffDashboard() {
                 </div>
               )}
 
-              {/* Quick Status Change from Modal */}
-              <div style={{ marginTop: "1.5rem", background: "#f1f5f9", padding: "14px", borderRadius: "8px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                <span style={{ fontSize: "13px", fontWeight: "600", color: "#334155" }}>
-                  Change Incident Status:
-                </span>
-                <div style={{ display: "flex", gap: "8px" }}>
-                  {["Pending", "In Review", "Resolved"].map((st) => (
-                    <button
-                      key={st}
-                      className={`btn-action ${normalizeStatus(selectedIncident.status) === st ? "active" : ""}`}
-                      onClick={() => handleUpdateStatus(selectedIncident._id, st)}
-                      disabled={actionLoading}
-                      style={{
-                        background: normalizeStatus(selectedIncident.status) === st ? "#2563eb" : "white",
-                        color: normalizeStatus(selectedIncident.status) === st ? "white" : "#1e293b",
-                        fontSize: "12px",
-                        padding: "4px 10px",
-                      }}
-                    >
-                      {st}
-                    </button>
-                  ))}
+              {/* Quick Status Change from Modal — only for assigned staff / admin */}
+              {isAssignedToMe(selectedIncident) ? (
+                <div style={{ marginTop: "1.5rem", background: "#f1f5f9", padding: "14px", borderRadius: "8px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "10px" }}>
+                  <span style={{ fontSize: "13px", fontWeight: "600", color: "#334155" }}>
+                    Change Incident Status:
+                  </span>
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    {["Pending", "In Review", "Resolved"].map((st) => (
+                      <button
+                        key={st}
+                        className={`btn-action ${normalizeStatus(selectedIncident.status) === st ? "active" : ""}`}
+                        onClick={() => handleUpdateStatus(selectedIncident._id, st)}
+                        disabled={actionLoading}
+                        style={{
+                          background: normalizeStatus(selectedIncident.status) === st ? "#2563eb" : "white",
+                          color: normalizeStatus(selectedIncident.status) === st ? "white" : "#1e293b",
+                          fontSize: "12px",
+                          padding: "4px 10px",
+                        }}
+                      >
+                        {st}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div
+                  style={{
+                    marginTop: "1.5rem",
+                    background: "#f8fafc",
+                    border: "1px solid #e2e8f0",
+                    padding: "12px 14px",
+                    borderRadius: "8px",
+                    fontSize: "13px",
+                    color: "#475569",
+                  }}
+                >
+                  🔒{" "}
+                  {selectedIncident.assignedTo &&
+                  selectedIncident.assignedTo !== "Not Assigned" &&
+                  selectedIncident.assignedTo !== "Unassigned" ? (
+                    <>
+                      Only <strong>{selectedIncident.assignedTo}</strong> can change the status of this incident.
+                    </>
+                  ) : (
+                    "This incident is not assigned to you. Only the assigned staff member can change its status."
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="modal-footer">
