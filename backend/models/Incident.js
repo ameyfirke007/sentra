@@ -48,11 +48,6 @@ const incidentSchema = new mongoose.Schema(
       default: "Medium",
       index: true,
     },
-    type: {
-      type: String,
-      default: "Security",
-      trim: true,
-    },
     location: {
       type: String,
       required: [true, "Location is required"],

@@ -46,7 +46,6 @@ function StaffDashboard() {
     priority: "Medium",
     location: "",
     incidentDate: new Date().toISOString().split("T")[0],
-    type: "Security",
     title: "",
     description: "",
     isAnonymous: false,
@@ -82,7 +81,6 @@ function StaffDashboard() {
       data.append("priority", reportFormData.priority);
       data.append("location", reportFormData.location.trim());
       data.append("incidentDate", reportFormData.incidentDate);
-      data.append("type", reportFormData.type);
       data.append(
         "title",
         reportFormData.title.trim() || `${reportFormData.category} Incident at ${reportFormData.location.trim()}`
@@ -122,7 +120,6 @@ function StaffDashboard() {
         priority: "Medium",
         location: "",
         incidentDate: new Date().toISOString().split("T")[0],
-        type: "Security",
         title: "",
         description: "",
         isAnonymous: false,
@@ -799,42 +796,19 @@ function StaffDashboard() {
                     </div>
                   </div>
 
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "14px" }}>
-                    <div className="form-group">
-                      <label style={{ fontSize: "13px", fontWeight: 600, color: "#334155", display: "block", marginBottom: "6px" }}>
-                        🛡️ Incident Type *
-                      </label>
-                      <select
-                        name="type"
-                        value={reportFormData.type}
-                        onChange={handleReportInputChange}
-                        disabled={submittingReport}
-                        className="sentra-select"
-                        style={{ width: "100%" }}
-                      >
-                        <option value="Security">🛡️ Security</option>
-                        <option value="Academic">🎓 Academic</option>
-                        <option value="Infrastructure">🏢 Infrastructure</option>
-                        <option value="Behavioral">⚠️ Behavioral</option>
-                        <option value="Harassment">🚫 Harassment</option>
-                        <option value="Other">📦 Other</option>
-                      </select>
-                    </div>
-
-                    <div className="form-group">
-                      <label style={{ fontSize: "13px", fontWeight: 600, color: "#334155", display: "block", marginBottom: "6px" }}>
-                        📅 Date of Incident *
-                      </label>
-                      <input
-                        type="date"
-                        name="incidentDate"
-                        value={reportFormData.incidentDate}
-                        onChange={handleReportInputChange}
-                        disabled={submittingReport}
-                        className="sentra-input"
-                        style={{ width: "100%" }}
-                      />
-                    </div>
+                  <div className="form-group" style={{ marginBottom: "14px" }}>
+                    <label style={{ fontSize: "13px", fontWeight: 600, color: "#334155", display: "block", marginBottom: "6px" }}>
+                      📅 Date of Incident *
+                    </label>
+                    <input
+                      type="date"
+                      name="incidentDate"
+                      value={reportFormData.incidentDate}
+                      onChange={handleReportInputChange}
+                      disabled={submittingReport}
+                      className="sentra-input"
+                      style={{ width: "100%" }}
+                    />
                   </div>
 
                   <div className="form-group" style={{ marginBottom: "14px" }}>
@@ -965,10 +939,6 @@ function StaffDashboard() {
                   <strong style={{ color: selectedIncident.priority === "Critical" ? "#dc2626" : "#2563eb" }}>
                     {selectedIncident.priority || "Medium"}
                   </strong>
-                </div>
-                <div>
-                  <span className="detail-label">Incident Type</span>
-                  <span>{selectedIncident.type || "Security"}</span>
                 </div>
                 <div>
                   <span className="detail-label">Location</span>

@@ -70,7 +70,6 @@ const createIncident = async (req, res) => {
       incidentCategory,
       priority,
       priorityLevel,
-      type,
       location,
       isAnonymous,
       incidentDate,
@@ -80,7 +79,6 @@ const createIncident = async (req, res) => {
     const chosenDescription = (description || incidentDescription || "").trim();
     const chosenLocation = (location || "").trim();
     const chosenPriority = priority || priorityLevel || "Medium";
-    const chosenType = type || "Security";
     const chosenTitle = (title && title.trim()) || `${chosenCategory} Incident at ${chosenLocation || "Campus"}`;
 
     if (!chosenCategory || !chosenLocation || !chosenDescription) {
@@ -185,7 +183,6 @@ const createIncident = async (req, res) => {
       description: chosenDescription,
       category: chosenCategory,
       priority: chosenPriority,
-      type: chosenType,
       location: chosenLocation,
       incidentDate: incidentDate ? new Date(incidentDate) : new Date(),
       status: "Pending",
@@ -238,7 +235,6 @@ const createIncident = async (req, res) => {
         title: incident.title,
         category: incident.category,
         priority: incident.priority,
-        type: incident.type,
         status: incident.status,
         attachments: incident.attachments,
         createdAt: incident.createdAt,
@@ -296,7 +292,7 @@ const trackIncidentByReferenceId = async (req, res) => {
     const incident = await Incident.findOne({
       referenceId: refId.trim().toUpperCase(),
     })
-      .select("referenceId title description category priority type status location incidentDate createdAt outcome assignedTo statusHistory attachments")
+      .select("referenceId title description category priority status location incidentDate createdAt outcome assignedTo statusHistory attachments")
       .lean();
 
     if (!incident) {

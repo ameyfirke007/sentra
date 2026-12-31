@@ -191,10 +191,6 @@ function TrackIncident() {
                     </strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: "0.8rem", color: "#64748b", display: "block" }}>Type</span>
-                    <strong>{incident.type || "Security"}</strong>
-                  </div>
-                  <div>
                     <span style={{ fontSize: "0.8rem", color: "#64748b", display: "block" }}>Location</span>
                     <strong>{incident.location}</strong>
                   </div>

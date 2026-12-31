@@ -24,7 +24,6 @@ function ReportIncident() {
     priority: "Medium",
     location: "",
     incidentDate: new Date().toISOString().split("T")[0],
-    type: "Security",
     title: "",
     description: "",
     isAnonymous: false,
@@ -55,7 +54,6 @@ function ReportIncident() {
       data.append("priority", formData.priority);
       data.append("location", formData.location.trim());
       data.append("incidentDate", formData.incidentDate);
-      data.append("type", formData.type);
       data.append("title", formData.title.trim() || `${formData.category} Incident at ${formData.location.trim()}`);
       data.append("description", formData.description.trim());
       data.append("isAnonymous", formData.isAnonymous);
@@ -102,7 +100,6 @@ function ReportIncident() {
       priority: "Medium",
       location: "",
       incidentDate: new Date().toISOString().split("T")[0],
-      type: "Security",
       title: "",
       description: "",
       isAnonymous: false,
@@ -187,46 +184,23 @@ function ReportIncident() {
                 </div>
               </div>
 
-              {/* 2. Priority Level & Incident Type Row */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
-                <div className="form-group">
-                  <label htmlFor="priority">{isStaffOrAdmin ? "Priority Level *" : "⚡ Priority Level *"}</label>
-                  <div className={isStaffOrAdmin ? "input-with-icon clean-input" : "input-with-icon"}>
-                    {!isStaffOrAdmin && <span className="icon">⚡</span>}
-                    <select
-                      id="priority"
-                      name="priority"
-                      value={formData.priority}
-                      onChange={handleChange}
-                      disabled={loading}
-                    >
-                      <option value="Low">{isStaffOrAdmin ? "Low" : "🟢 Low"}</option>
-                      <option value="Medium">{isStaffOrAdmin ? "Medium" : "🟡 Medium"}</option>
-                      <option value="High">{isStaffOrAdmin ? "High" : "🟠 High"}</option>
-                      <option value="Critical">{isStaffOrAdmin ? "Critical" : "🔴 Critical"}</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="form-group">
-                  <label htmlFor="type">{isStaffOrAdmin ? "Incident Type *" : "🛡️ Incident Type *"}</label>
-                  <div className={isStaffOrAdmin ? "input-with-icon clean-input" : "input-with-icon"}>
-                    {!isStaffOrAdmin && <span className="icon">🛡️</span>}
-                    <select
-                      id="type"
-                      name="type"
-                      value={formData.type}
-                      onChange={handleChange}
-                      disabled={loading}
-                    >
-                      <option value="Security">{isStaffOrAdmin ? "Security" : "🛡️ Security"}</option>
-                      <option value="Academic">{isStaffOrAdmin ? "Academic" : "🎓 Academic"}</option>
-                      <option value="Infrastructure">{isStaffOrAdmin ? "Infrastructure" : "🏢 Infrastructure"}</option>
-                      <option value="Behavioral">{isStaffOrAdmin ? "Behavioral" : "⚠️ Behavioral"}</option>
-                      <option value="Harassment">{isStaffOrAdmin ? "Harassment" : "🚫 Harassment"}</option>
-                      <option value="Other">{isStaffOrAdmin ? "Other" : "📦 Other"}</option>
-                    </select>
-                  </div>
+              {/* 2. Priority Level */}
+              <div className="form-group">
+                <label htmlFor="priority">{isStaffOrAdmin ? "Priority Level *" : "⚡ Priority Level *"}</label>
+                <div className={isStaffOrAdmin ? "input-with-icon clean-input" : "input-with-icon"}>
+                  {!isStaffOrAdmin && <span className="icon">⚡</span>}
+                  <select
+                    id="priority"
+                    name="priority"
+                    value={formData.priority}
+                    onChange={handleChange}
+                    disabled={loading}
+                  >
+                    <option value="Low">{isStaffOrAdmin ? "Low" : "🟢 Low"}</option>
+                    <option value="Medium">{isStaffOrAdmin ? "Medium" : "🟡 Medium"}</option>
+                    <option value="High">{isStaffOrAdmin ? "High" : "🟠 High"}</option>
+                    <option value="Critical">{isStaffOrAdmin ? "Critical" : "🔴 Critical"}</option>
+                  </select>
                 </div>
               </div>
 

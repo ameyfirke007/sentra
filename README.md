@@ -386,7 +386,6 @@ Stores incident reports and their lifecycle information.
 | `description` | Incident details |
 | `category` | Incident category |
 | `priority` | Low / Medium / High / Critical |
-| `type` | Incident type |
 | `location` | Incident location |
 | `incidentDate` | Date of occurrence |
 | `status` | Pending / In Review / Resolved |
